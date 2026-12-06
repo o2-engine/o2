@@ -40,6 +40,10 @@ namespace o2
 
         inline Quat Inverted() const;
 
+        inline Vec3F GetXAxis() const;
+        inline Vec3F GetYAxis() const;
+        inline Vec3F GetZAxis() const;
+
         // Euler angles order: rotation around X, then Y, then Z (v' = Rz*Ry*Rx*v)
         inline Vec3F ToEuler() const;
 
@@ -146,6 +150,21 @@ namespace o2
     Quat Quat::Inverted() const
     {
         return Quat(-x, -y, -z, w);
+    }
+
+    Vec3F Quat::GetXAxis() const
+    {
+        return Vec3F(1.0f - 2.0f*(y*y + z*z), 2.0f*(x*y + w*z), 2.0f*(x*z - w*y));
+    }
+
+    Vec3F Quat::GetYAxis() const
+    {
+        return Vec3F(2.0f*(x*y - w*z), 1.0f - 2.0f*(x*x + z*z), 2.0f*(y*z + w*x));
+    }
+
+    Vec3F Quat::GetZAxis() const
+    {
+        return Vec3F(2.0f*(x*z + w*y), 2.0f*(y*z - w*x), 1.0f - 2.0f*(x*x + y*y));
     }
 
     Vec3F Quat::ToEuler() const

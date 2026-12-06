@@ -19,6 +19,16 @@ static void ExpectQuatNear(const Quat& a, const Quat& b, float tolerance = 1e-6f
     EXPECT_NEAR(a.w, b.w, tolerance);
 }
 
+static Vector<Quat> SampleRotations()
+{
+    return { Quat::Identity(),
+             Quat::FromAxisAngle(Vec3F(1.0f, 2.0f, 3.0f), 0.7f),
+             Quat::FromAxisAngle(Vec3F(-0.3f, 0.5f, 0.8f), 2.9f),
+             Quat::FromAxisAngle(Vec3F::ZAxis(), 1e-3f),
+             Quat::FromEuler(Vec3F(0.3f, -0.5f, 1.1f)),
+             Quat::FromEuler(Vec3F(-2.0f, 1.2f, 3.0f)) };
+}
+
 TEST(Quat, Identity) {
     Quat q;
     EXPECT_TRUE(q == Quat::Identity());
@@ -101,6 +111,15 @@ TEST(Quat, ComponentwiseOperators) {
     ExpectQuatNear(a + b, Quat(1.5f, -1.75f, 2.0f, 6.0f), 0.0f);
     ExpectQuatNear(a - b, Quat(0.5f, -2.25f, 4.0f, 2.0f), 0.0f);
     ExpectQuatNear(a*2.0f, Quat(2.0f, -4.0f, 6.0f, 8.0f), 0.0f);
+}
+
+TEST(Quat, AxesAreRotatedCoordinateAxes) {
+    for (auto& rotation : SampleRotations())
+    {
+        ExpectVecNear(rotation.GetXAxis(), rotation*Vec3F::XAxis());
+        ExpectVecNear(rotation.GetYAxis(), rotation*Vec3F::YAxis());
+        ExpectVecNear(rotation.GetZAxis(), rotation*Vec3F::ZAxis());
+    }
 }
 
 TEST(Quat, FromToRotationMapsFromToTo) {

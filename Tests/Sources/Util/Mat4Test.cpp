@@ -134,6 +134,15 @@ TEST(Mat4, DecomposeRoundTrip) {
     EXPECT_TRUE(outRot == rot);
 }
 
+TEST(Mat4, RotationColumnsAreQuaternionAxes) {
+    Quat q = Quat::FromEuler(Vec3F(0.4f, -0.7f, 1.3f));
+    Mat4 m = Mat4::Rotation(q);
+
+    ExpectVecNear(Vec3F(m.m[0], m.m[1], m.m[2]), q.GetXAxis(), 0.0f);
+    ExpectVecNear(Vec3F(m.m[4], m.m[5], m.m[6]), q.GetYAxis(), 0.0f);
+    ExpectVecNear(Vec3F(m.m[8], m.m[9], m.m[10]), q.GetZAxis(), 0.0f);
+}
+
 TEST(Mat4, ConsistencyWithVec2Rotate) {
     float angle = 0.7f;
     Vec2F v2(3.0f, -2.0f);
