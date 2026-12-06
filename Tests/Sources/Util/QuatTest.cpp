@@ -11,6 +11,14 @@ static void ExpectVecNear(const Vec3F& a, const Vec3F& b, float tolerance = 1e-5
     EXPECT_NEAR(a.z, b.z, tolerance);
 }
 
+static void ExpectQuatNear(const Quat& a, const Quat& b, float tolerance = 1e-6f)
+{
+    EXPECT_NEAR(a.x, b.x, tolerance);
+    EXPECT_NEAR(a.y, b.y, tolerance);
+    EXPECT_NEAR(a.z, b.z, tolerance);
+    EXPECT_NEAR(a.w, b.w, tolerance);
+}
+
 TEST(Quat, Identity) {
     Quat q;
     EXPECT_TRUE(q == Quat::Identity());
@@ -83,6 +91,16 @@ TEST(Quat, NormalizeAndDot) {
     EXPECT_NEAR(n.x, 1.0f, 1e-6f);
 
     EXPECT_NEAR(Quat::Identity().Dot(Quat::Identity()), 1.0f, 1e-6f);
+}
+
+TEST(Quat, ComponentwiseOperators) {
+    Quat a(1.0f, -2.0f, 3.0f, 4.0f);
+    Quat b(0.5f, 0.25f, -1.0f, 2.0f);
+
+    ExpectQuatNear(-a, Quat(-1.0f, 2.0f, -3.0f, -4.0f), 0.0f);
+    ExpectQuatNear(a + b, Quat(1.5f, -1.75f, 2.0f, 6.0f), 0.0f);
+    ExpectQuatNear(a - b, Quat(0.5f, -2.25f, 4.0f, 2.0f), 0.0f);
+    ExpectQuatNear(a*2.0f, Quat(2.0f, -4.0f, 6.0f, 8.0f), 0.0f);
 }
 
 TEST(Quat, FromToRotationMapsFromToTo) {

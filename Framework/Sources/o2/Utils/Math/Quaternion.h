@@ -20,6 +20,11 @@ namespace o2
         inline bool operator==(const Quat& v) const;
         inline bool operator!=(const Quat& v) const;
 
+        inline Quat operator-() const;
+        inline Quat operator+(const Quat& v) const;
+        inline Quat operator-(const Quat& v) const;
+        inline Quat operator*(float v) const;
+
         inline Quat operator*(const Quat& v) const;
         inline Quat operator*=(const Quat& v);
 
@@ -68,6 +73,26 @@ namespace o2
         return !(*this == v);
     }
 
+    Quat Quat::operator-() const
+    {
+        return Quat(-x, -y, -z, -w);
+    }
+
+    Quat Quat::operator+(const Quat& v) const
+    {
+        return Quat(x + v.x, y + v.y, z + v.z, w + v.w);
+    }
+
+    Quat Quat::operator-(const Quat& v) const
+    {
+        return Quat(x - v.x, y - v.y, z - v.z, w - v.w);
+    }
+
+    Quat Quat::operator*(float v) const
+    {
+        return Quat(x*v, y*v, z*v, w*v);
+    }
+
     Quat Quat::operator*(const Quat& v) const
     {
         return Quat(w*v.x + x*v.w + y*v.z - z*v.y,
@@ -108,10 +133,7 @@ namespace o2
     {
         float ln = Length();
         if (ln > 0)
-        {
-            float t = 1.0f/ln;
-            return Quat(x*t, y*t, z*t, w*t);
-        }
+            return *this*(1.0f/ln);
 
         return Quat();
     }
@@ -235,20 +257,17 @@ namespace o2
         if (dot < 0.0f)
         {
             dot = -dot;
-            end = Quat(-b.x, -b.y, -b.z, -b.w);
+            end = -b;
         }
 
         if (dot > 0.9995f)
-        {
-            return Quat(Math::Lerp(a.x, end.x, coef), Math::Lerp(a.y, end.y, coef),
-                        Math::Lerp(a.z, end.z, coef), Math::Lerp(a.w, end.w, coef)).Normalized();
-        }
+            return Math::Lerp(a, end, coef).Normalized();
 
         float angle = Math::ACos(dot);
         float sn = Math::Sin(angle);
         float ca = Math::Sin((1.0f - coef)*angle)/sn;
         float cb = Math::Sin(coef*angle)/sn;
 
-        return Quat(a.x*ca + end.x*cb, a.y*ca + end.y*cb, a.z*ca + end.z*cb, a.w*ca + end.w*cb);
+        return a*ca + end*cb;
     }
 }
