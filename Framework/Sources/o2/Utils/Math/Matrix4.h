@@ -214,30 +214,7 @@ namespace o2
         if (Math::Abs(scale.y) > FLT_EPSILON) yaxis /= scale.y;
         if (Math::Abs(scale.z) > FLT_EPSILON) zaxis /= scale.z;
 
-        float trace = xaxis.x + yaxis.y + zaxis.z;
-
-        if (trace > 0.0f)
-        {
-            float s = Math::Sqrt(trace + 1.0f)*2.0f;
-            rot = Quat((yaxis.z - zaxis.y)/s, (zaxis.x - xaxis.z)/s, (xaxis.y - yaxis.x)/s, s*0.25f);
-        }
-        else if (xaxis.x > yaxis.y && xaxis.x > zaxis.z)
-        {
-            float s = Math::Sqrt(1.0f + xaxis.x - yaxis.y - zaxis.z)*2.0f;
-            rot = Quat(s*0.25f, (yaxis.x + xaxis.y)/s, (zaxis.x + xaxis.z)/s, (yaxis.z - zaxis.y)/s);
-        }
-        else if (yaxis.y > zaxis.z)
-        {
-            float s = Math::Sqrt(1.0f + yaxis.y - xaxis.x - zaxis.z)*2.0f;
-            rot = Quat((yaxis.x + xaxis.y)/s, s*0.25f, (zaxis.y + yaxis.z)/s, (zaxis.x - xaxis.z)/s);
-        }
-        else
-        {
-            float s = Math::Sqrt(1.0f + zaxis.z - xaxis.x - yaxis.y)*2.0f;
-            rot = Quat((zaxis.x + xaxis.z)/s, (zaxis.y + yaxis.z)/s, s*0.25f, (xaxis.y - yaxis.x)/s);
-        }
-
-        rot.Normalize();
+        rot = Quat::FromAxes(xaxis, yaxis, zaxis);
     }
 
     const float* Mat4::Data() const

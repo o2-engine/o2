@@ -51,6 +51,8 @@ namespace o2
         static inline Quat FromAxisAngle(const Vec3F& axis, float rad);
         static inline Quat FromEuler(const Vec3F& radians);
 
+        static inline Quat FromAxes(const Vec3F& xAxis, const Vec3F& yAxis, const Vec3F& zAxis);
+
         // Returns the shortest arc rotation mapping direction from to direction to
         static inline Quat FromToRotation(const Vec3F& from, const Vec3F& to);
 
@@ -212,6 +214,35 @@ namespace o2
                     cz*cy*cx + sz*sy*sx);
     }
 
+    Quat Quat::FromAxes(const Vec3F& xAxis, const Vec3F& yAxis, const Vec3F& zAxis)
+    {
+        float trace = xAxis.x + yAxis.y + zAxis.z;
+        Quat res;
+
+        if (trace > 0.0f)
+        {
+            float s = Math::Sqrt(trace + 1.0f)*2.0f;
+            res = Quat((yAxis.z - zAxis.y)/s, (zAxis.x - xAxis.z)/s, (xAxis.y - yAxis.x)/s, s*0.25f);
+        }
+        else if (xAxis.x > yAxis.y && xAxis.x > zAxis.z)
+        {
+            float s = Math::Sqrt(1.0f + xAxis.x - yAxis.y - zAxis.z)*2.0f;
+            res = Quat(s*0.25f, (yAxis.x + xAxis.y)/s, (zAxis.x + xAxis.z)/s, (yAxis.z - zAxis.y)/s);
+        }
+        else if (yAxis.y > zAxis.z)
+        {
+            float s = Math::Sqrt(1.0f + yAxis.y - xAxis.x - zAxis.z)*2.0f;
+            res = Quat((yAxis.x + xAxis.y)/s, s*0.25f, (zAxis.y + yAxis.z)/s, (zAxis.x - xAxis.z)/s);
+        }
+        else
+        {
+            float s = Math::Sqrt(1.0f + zAxis.z - xAxis.x - yAxis.y)*2.0f;
+            res = Quat((zAxis.x + xAxis.z)/s, (zAxis.y + yAxis.z)/s, s*0.25f, (xAxis.y - yAxis.x)/s);
+        }
+
+        return res.Normalized();
+    }
+
     Quat Quat::FromToRotation(const Vec3F& from, const Vec3F& to)
     {
         Vec3F f = from.Normalized();
@@ -239,33 +270,8 @@ namespace o2
     {
         Vec3F zaxis = forward.Normalized();
         Vec3F xaxis = up.Cross(zaxis).Normalized();
-        Vec3F yaxis = zaxis.Cross(xaxis);
 
-        float trace = xaxis.x + yaxis.y + zaxis.z;
-        Quat res;
-
-        if (trace > 0.0f)
-        {
-            float s = Math::Sqrt(trace + 1.0f)*2.0f;
-            res = Quat((yaxis.z - zaxis.y)/s, (zaxis.x - xaxis.z)/s, (xaxis.y - yaxis.x)/s, s*0.25f);
-        }
-        else if (xaxis.x > yaxis.y && xaxis.x > zaxis.z)
-        {
-            float s = Math::Sqrt(1.0f + xaxis.x - yaxis.y - zaxis.z)*2.0f;
-            res = Quat(s*0.25f, (yaxis.x + xaxis.y)/s, (zaxis.x + xaxis.z)/s, (yaxis.z - zaxis.y)/s);
-        }
-        else if (yaxis.y > zaxis.z)
-        {
-            float s = Math::Sqrt(1.0f + yaxis.y - xaxis.x - zaxis.z)*2.0f;
-            res = Quat((yaxis.x + xaxis.y)/s, s*0.25f, (zaxis.y + yaxis.z)/s, (zaxis.x - xaxis.z)/s);
-        }
-        else
-        {
-            float s = Math::Sqrt(1.0f + zaxis.z - xaxis.x - yaxis.y)*2.0f;
-            res = Quat((zaxis.x + xaxis.z)/s, (zaxis.y + yaxis.z)/s, s*0.25f, (xaxis.y - yaxis.x)/s);
-        }
-
-        return res.Normalized();
+        return FromAxes(xaxis, zaxis.Cross(xaxis), zaxis);
     }
 
     Quat Quat::Slerp(const Quat& a, const Quat& b, float coef)

@@ -122,6 +122,10 @@ TEST(Quat, AxesAreRotatedCoordinateAxes) {
     }
 }
 
+TEST(Quat, FromAxesOfCoordinateAxesIsIdentity) {
+    ExpectQuatNear(Quat::FromAxes(Vec3F::XAxis(), Vec3F::YAxis(), Vec3F::ZAxis()), Quat::Identity(), 0.0f);
+}
+
 TEST(Quat, FromToRotationMapsFromToTo) {
     struct Case { Vec3F from, to; };
     Case cases[] =
