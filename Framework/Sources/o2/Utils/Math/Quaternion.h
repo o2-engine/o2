@@ -40,6 +40,13 @@ namespace o2
 
         inline Quat Inverted() const;
 
+        // Rotation axis scaled by half the angle
+        inline Vec3F Log() const;
+
+        inline Quat Pow(float power) const;
+
+        inline float AngleTo(const Quat& other) const;
+
         inline Vec3F GetXAxis() const;
         inline Vec3F GetYAxis() const;
         inline Vec3F GetZAxis() const;
@@ -51,13 +58,17 @@ namespace o2
         static inline Quat FromAxisAngle(const Vec3F& axis, float rad);
         static inline Quat FromEuler(const Vec3F& radians);
 
+        static inline Quat Exp(const Vec3F& halfAngle);
+
         static inline Quat FromAxes(const Vec3F& xAxis, const Vec3F& yAxis, const Vec3F& zAxis);
 
         // Returns the shortest arc rotation mapping direction from to direction to
         static inline Quat FromToRotation(const Vec3F& from, const Vec3F& to);
 
         static inline Quat LookRotation(const Vec3F& forward, const Vec3F& up = Vec3F::YAxis());
+
         static inline Quat Slerp(const Quat& a, const Quat& b, float coef);
+        static inline Quat Nlerp(const Quat& a, const Quat& b, float coef);
     };
 
     Quat::Quat():
@@ -154,6 +165,30 @@ namespace o2
         return Quat(-x, -y, -z, w);
     }
 
+    Vec3F Quat::Log() const
+    {
+        Quat shortest = w < 0.0f ? -*this : *this;
+        Vec3F sn(shortest.x, shortest.y, shortest.z);
+        float snLength = sn.Length();
+        float cs = shortest.w;
+
+        if (snLength > 1e-4f*cs)
+            return sn*(Math::Atan2F(snLength, cs)/snLength);
+
+        return cs > 0.0f ? sn/cs : Vec3F();
+    }
+
+    Quat Quat::Pow(float power) const
+    {
+        return Exp(Log()*power);
+    }
+
+    float Quat::AngleTo(const Quat& other) const
+    {
+        Quat relative = Inverted()*other;
+        return 2.0f*Math::Atan2F(Vec3F(relative.x, relative.y, relative.z).Length(), Math::Abs(relative.w));
+    }
+
     Vec3F Quat::GetXAxis() const
     {
         return Vec3F(1.0f - 2.0f*(y*y + z*z), 2.0f*(x*y + w*z), 2.0f*(x*z - w*y));
@@ -212,6 +247,16 @@ namespace o2
                     cz*sy*cx + sz*cy*sx,
                     sz*cy*cx - cz*sy*sx,
                     cz*cy*cx + sz*sy*sx);
+    }
+
+    Quat Quat::Exp(const Vec3F& halfAngle)
+    {
+        float angle = halfAngle.Length();
+
+        float snScale = angle > 1e-3f ? Math::Sin(angle)/angle : 1.0f - angle*angle/6.0f;
+        Vec3F sn = halfAngle*snScale;
+
+        return Quat(sn.x, sn.y, sn.z, Math::Cos(angle));
     }
 
     Quat Quat::FromAxes(const Vec3F& xAxis, const Vec3F& yAxis, const Vec3F& zAxis)
@@ -294,5 +339,11 @@ namespace o2
         float cb = Math::Sin(coef*angle)/sn;
 
         return a*ca + end*cb;
+    }
+
+    Quat Quat::Nlerp(const Quat& a, const Quat& b, float coef)
+    {
+        Quat end = a.Dot(b) < 0.0f ? -b : b;
+        return Math::Lerp(a, end, coef).Normalized();
     }
 }
