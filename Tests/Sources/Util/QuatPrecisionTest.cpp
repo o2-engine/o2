@@ -16,6 +16,8 @@ namespace
 
     const double angleTolerance = 1e-6;
 
+    const double gimbalLockTolerance = 2e-6;
+
     const double pi = 3.14159265358979323846;
 
     struct QuatD
@@ -67,6 +69,18 @@ namespace
     QuatD FromAxisAngleD(const Vec3D& axis, double angle)
     {
         return ExpD(axis*(angle*0.5/Length(axis)));
+    }
+
+    QuatD FromEulerD(const Vec3D& angles)
+    {
+        return FromAxisAngleD(Vec3D(0, 0, 1), angles.z)*FromAxisAngleD(Vec3D(0, 1, 0), angles.y)*
+               FromAxisAngleD(Vec3D(1, 0, 0), angles.x);
+    }
+
+    QuatD FromToRotationD(const Vec3D& from, const Vec3D& to)
+    {
+        Vec3D cross = from.Cross(to);
+        return FromAxisAngleD(cross, atan2(Length(cross), from.Dot(to)));
     }
 
     QuatD SlerpD(const QuatD& a, const QuatD& b, double coef)
@@ -249,6 +263,109 @@ TEST(QuatPrecision, AngleToMatchesDoubleReference) {
         Quat b = ToFloat(QuatD(a)*FromAxisAngleD(random.Direction(), random.Magnitude(-6.0, 0.5)));
 
         EXPECT_NEAR(a.AngleTo(b), AngleBetween(a, b), angleTolerance);
+    }
+}
+
+TEST(QuatPrecision, FromToRotationKeepsRelativePrecisionOfSmallAngles) {
+    for (double tangent : { 1e-30, 1e-18, 1e-10, 1e-6, 1e-4, 1e-3, 2e-3, 1e-2, 0.1 })
+    {
+        Vec3F from(1.0f, 0.0f, 0.0f), to(1.0f, (float)tangent, 0.0f);
+        Quat rotation = Quat::FromToRotation(from, to);
+
+        EXPECT_EQ(rotation.x, 0.0f);
+        EXPECT_EQ(rotation.y, 0.0f);
+        ExpectRelativelyNear(rotation.z, sin(atan((double)to.y)*0.5));
+        ExpectRelativelyNear(rotation.w, cos(atan((double)to.y)*0.5));
+    }
+}
+
+TEST(QuatPrecision, FromToRotationKeepsRelativePrecisionNearHalfTurn) {
+    for (double tangent : { 1e-30, 1e-18, 1e-10, 1e-6, 1e-4, 1e-3, 2e-3, 1e-2, 0.1 })
+    {
+        Vec3F from(1.0f, 0.0f, 0.0f), to(-1.0f, (float)tangent, 0.0f);
+        Quat rotation = Quat::FromToRotation(from, to);
+
+        EXPECT_EQ(rotation.x, 0.0f);
+        EXPECT_EQ(rotation.y, 0.0f);
+        ExpectRelativelyNear(rotation.z, cos(atan((double)to.y)*0.5));
+        ExpectRelativelyNear(rotation.w, sin(atan((double)to.y)*0.5));
+    }
+}
+
+TEST(QuatPrecision, FromToRotationMatchesDoubleReference) {
+    RandomSource random;
+
+    for (int i = 0; i < 20000; i++)
+    {
+        Vec3D direction = random.Direction();
+        Vec3D other = random.Direction();
+
+        if (i%3 == 1)
+            other = direction + other*random.Magnitude(-7.0, -1.0);
+        else if (i%3 == 2)
+            other = other*random.Magnitude(-7.0, -1.0) - direction;
+
+        Vec3F from = ToFloat(direction*random.Magnitude(-15.0, 15.0));
+        Vec3F to = ToFloat(other*random.Magnitude(-15.0, 15.0));
+
+        ExpectSameRotation(Quat::FromToRotation(from, to), FromToRotationD(from, to));
+    }
+}
+
+TEST(QuatPrecision, ToEulerRoundTripNearGimbalLock) {
+    for (double pole : { pi/2, -pi/2 })
+    {
+        for (double distance : { 1e-1, 1e-2, 2e-3, 1.4e-3, 1e-3, 1e-4, 1e-5, 3e-6, 1.5e-6, 1e-6, 1e-7, 0.0 })
+        {
+            Quat rotation = ToFloat(FromEulerD(Vec3D(0.3, pole > 0.0 ? pole - distance : pole + distance, 0.7)));
+            ExpectSameRotation(rotation, FromEulerD(rotation.ToEuler()), gimbalLockTolerance);
+        }
+    }
+}
+
+TEST(QuatPrecision, ToEulerRoundTripOfRandomRotations) {
+    RandomSource random;
+
+    for (int i = 0; i < 20000; i++)
+    {
+        double pitch = random.Range(-pi/2, pi/2);
+
+        if (i%4 == 0)
+            pitch = (pitch > 0.0 ? 1.0 : -1.0)*(pi/2 - random.Magnitude(-7.0, -1.0));
+
+        Quat rotation = ToFloat(FromEulerD(Vec3D(random.Range(-pi, pi), pitch, random.Range(-pi, pi))));
+        ExpectSameRotation(rotation, FromEulerD(rotation.ToEuler()), gimbalLockTolerance);
+    }
+}
+
+TEST(QuatPrecision, ToEulerRestoresAnglesAwayFromGimbalLock) {
+    RandomSource random;
+
+    for (int i = 0; i < 20000; i++)
+    {
+        Vec3D angles(random.Range(-3.0, 3.0), random.Range(-1.5, 1.5), random.Range(-3.0, 3.0));
+        Vec3F restored = ToFloat(FromEulerD(angles)).ToEuler();
+
+        // Roll and yaw get less certain towards the gimbal lock, by the cosine of the pitch
+        double tolerance = 2.0*angleTolerance/cos(angles.y);
+        EXPECT_NEAR(restored.x, angles.x, tolerance);
+        EXPECT_NEAR(restored.y, angles.y, angleTolerance);
+        EXPECT_NEAR(restored.z, angles.z, tolerance);
+    }
+}
+
+TEST(QuatPrecision, SlerpMatchesDoubleReference) {
+    Quat a = ToFloat(FromAxisAngleD(Vec3D(1, 2, 3), 0.7));
+
+    for (double angle : { 1e-10, 1e-6, 1e-3, 1e-2, 2.7e-2, 2.9e-2, 6.2e-2, 6.4e-2, 0.5, 2.0, 3.0, 3.14 })
+    {
+        Quat b = ToFloat(QuatD(a)*FromAxisAngleD(Vec3D(0.3, -0.5, 0.8), angle));
+
+        for (int step = 0; step <= 20; step++)
+        {
+            float coef = (float)step/20.0f;
+            ExpectSameRotation(Quat::Slerp(a, b, coef).Normalized(), SlerpD(a, b, coef));
+        }
     }
 }
 

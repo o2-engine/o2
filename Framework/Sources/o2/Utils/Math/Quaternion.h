@@ -206,23 +206,37 @@ namespace o2
 
     Vec3F Quat::ToEuler() const
     {
-        Vec3F res;
+        // For roll, pitch, yaw around X, Y, Z and c, s the cosine and sine of the half pitch:
+        //   (w - y, z + x) = (c - s)*(cos, sin) of (yaw + roll)/2
+        //   (w + y, z - x) = (c + s)*(cos, sin) of (yaw - roll)/2
+        Vec2F sum(w - y, z + x);
+        Vec2F difference(w + y, z - x);
+        float sumLength = sum.Length();
+        float differenceLength = difference.Length();
 
-        float sinPitch = 2.0f*(w*y - z*x);
-        if (Math::Abs(sinPitch) >= 1.0f - 1e-6f)
+        if (sumLength == 0.0f && differenceLength == 0.0f)
+            return Vec3F();
+
+        float halfSum = Math::Atan2F(sum.y, sum.x);
+        float halfDifference = Math::Atan2F(difference.y, difference.x);
+
+        // Gimbal lock: at pitch +-90 degrees roll and yaw collapse into one angle, kept in z
+        const float lockWidth = 8.0f*Math::Epsilon;
+
+        if (sumLength <= lockWidth*differenceLength)
         {
-            // Gimbal lock: at pitch +-90 degrees roll and yaw collapse into one angle, kept in z
-            res.x = 0.0f;
-            res.y = sinPitch > 0.0f ? Math::PI()*0.5f : -Math::PI()*0.5f;
-            res.z = 2.0f*Math::Atan2F(z, w);
-            return res;
+            sumLength = 0.0f;
+            halfSum = halfDifference;
+        }
+        else if (differenceLength <= lockWidth*sumLength)
+        {
+            differenceLength = 0.0f;
+            halfDifference = halfSum;
         }
 
-        res.x = Math::Atan2F(2.0f*(w*x + y*z), 1.0f - 2.0f*(x*x + y*y));
-        res.y = Math::ASin(sinPitch);
-        res.z = Math::Atan2F(2.0f*(w*z + x*y), 1.0f - 2.0f*(y*y + z*z));
-
-        return res;
+        return Vec3F(Math::WrapAngle(halfSum - halfDifference),
+                     2.0f*Math::Atan2F(differenceLength, sumLength) - Math::PI()*0.5f,
+                     Math::WrapAngle(halfSum + halfDifference));
     }
 
     Quat Quat::Identity()
@@ -233,6 +247,9 @@ namespace o2
     Quat Quat::FromAxisAngle(const Vec3F& axis, float rad)
     {
         Vec3F n = axis.Normalized();
+        if (n.SqrLength() == 0.0f)
+            return Identity();
+
         float sn = Math::Sin(rad*0.5f);
         return Quat(n.x*sn, n.y*sn, n.z*sn, Math::Cos(rad*0.5f));
     }
@@ -290,31 +307,40 @@ namespace o2
 
     Quat Quat::FromToRotation(const Vec3F& from, const Vec3F& to)
     {
-        Vec3F f = from.Normalized();
-        Vec3F t = to.Normalized();
-
-        float dot = f.Dot(t);
-        if (dot >= 1.0f - 1e-6f)
+        // In double the cross product of almost collinear float directions keeps its digits
+        Vec3<double> f = from;
+        Vec3<double> t = to;
+        double lengths = Math::Sqrt(f.SqrLength()*t.SqrLength());
+        if (lengths == 0.0)
             return Identity();
 
-        if (dot <= -1.0f + 1e-6f)
+        Vec3<double> sn = f.Cross(t);
+        double cs = f.Dot(t);
+
+        // lengths + cs loses its digits near the half turn, where sn^2/(lengths - cs) is the same value
+        double w = cs > 0.0 ? lengths + cs : sn.SqrLength()/(lengths - cs);
+        double length = Math::Sqrt(sn.SqrLength() + w*w);
+
+        if (length == 0.0)
         {
             // Opposite directions: half turn around any perpendicular axis
-            Vec3F axis = f.Cross(Vec3F::XAxis());
-            if (axis.SqrLength() < 1e-6f)
-                axis = f.Cross(Vec3F::YAxis());
+            Vec3<double> other = Math::Abs(f.x) < Math::Abs(f.y) ? Vec3<double>(1, 0, 0) : Vec3<double>(0, 1, 0);
+            Vec3<double> axis = f.Cross(other).Normalized();
 
-            return FromAxisAngle(axis.Normalized(), Math::PI());
+            return Quat((float)axis.x, (float)axis.y, (float)axis.z, 0.0f);
         }
 
-        Vec3F cross = f.Cross(t);
-        return Quat(cross.x, cross.y, cross.z, 1.0f + dot).Normalized();
+        sn /= length;
+        return Quat((float)sn.x, (float)sn.y, (float)sn.z, (float)(w/length));
     }
 
     Quat Quat::LookRotation(const Vec3F& forward, const Vec3F& up /*= Vec3F::YAxis()*/)
     {
         Vec3F zaxis = forward.Normalized();
         Vec3F xaxis = up.Cross(zaxis).Normalized();
+
+        if (xaxis.SqrLength() == 0.0f)
+            return FromToRotation(Vec3F::ZAxis(), forward);
 
         return FromAxes(xaxis, zaxis.Cross(xaxis), zaxis);
     }
@@ -330,7 +356,7 @@ namespace o2
             end = -b;
         }
 
-        if (dot > 0.9995f)
+        if (dot > 0.9999f)
             return Math::Lerp(a, end, coef).Normalized();
 
         float angle = Math::ACos(dot);
