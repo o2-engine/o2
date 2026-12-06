@@ -138,3 +138,70 @@ TEST(Vec3F, AxisByIndex) {
     EXPECT_TRUE(Vec3F::Axis(1) == Vec3F::YAxis());
     EXPECT_TRUE(Vec3F::Axis(2) == Vec3F::ZAxis());
 }
+
+TEST(Vec3F, DivisionByNumberMultipliesByFloatReciprocal) {
+    float reciprocal = 1.0f/3.0f;
+    Vec3F v = Vec3F(1.0f, 2.0f, 5.0f)/3.0f;
+
+    EXPECT_EQ(v.x, 1.0f*reciprocal);
+    EXPECT_EQ(v.y, 2.0f*reciprocal);
+    EXPECT_EQ(v.z, 5.0f*reciprocal);
+}
+
+TEST(Vec3F, IntegerVectorDivisionByNumberTruncates) {
+    Vec3I v = Vec3I(7, 9, -7)/2;
+
+    EXPECT_EQ(v.x, 3);
+    EXPECT_EQ(v.y, 4);
+    EXPECT_EQ(v.z, -3);
+}
+
+TEST(Vec3F, DoubleVectorDivisionByNumberMultipliesByDoubleReciprocal) {
+    double reciprocal = 1.0/3.0;
+    Vec3<double> v = Vec3<double>(1.0, 2.0, 5.0)/3.0;
+
+    EXPECT_EQ(v.x, 1.0*reciprocal);
+    EXPECT_EQ(v.y, 2.0*reciprocal);
+    EXPECT_EQ(v.z, 5.0*reciprocal);
+
+    v /= 7.0;
+    EXPECT_DOUBLE_EQ(v.x, 1.0/21.0);
+    EXPECT_DOUBLE_EQ(v.y, 2.0/21.0);
+    EXPECT_DOUBLE_EQ(v.z, 5.0/21.0);
+}
+
+TEST(Vec3F, DoubleVectorDivisionByNumberOutOfFloatRange) {
+    for (double scale : { 1e-300, 1e-60, 1e60, 1e300 })
+    {
+        Vec3<double> v = Vec3<double>(1.0*scale, 2.0*scale, 5.0*scale)/scale;
+
+        EXPECT_DOUBLE_EQ(v.x, 1.0);
+        EXPECT_DOUBLE_EQ(v.y, 2.0);
+        EXPECT_DOUBLE_EQ(v.z, 5.0);
+    }
+}
+
+TEST(Vec3F, DoubleVectorLengthKeepsDoublePrecision) {
+    EXPECT_EQ(Vec3<double>(1.0, 1.0, 1.0).Length(), sqrt(3.0));
+    EXPECT_EQ(Vec3<double>::Length(Vec3<double>(1.0, 2.0, 3.0), Vec3<double>(2.0, 3.0, 4.0)), sqrt(3.0));
+
+    for (double scale : { 1e-150, 1e-30, 1e30, 1e150 })
+        EXPECT_DOUBLE_EQ(Vec3<double>(2.0*scale, 3.0*scale, 6.0*scale).Length(), 7.0*scale);
+}
+
+TEST(Vec3F, DoubleVectorNormalizedKeepsDoublePrecision) {
+    for (double scale : { 1e-150, 1e-30, 1.0, 1e30, 1e150 })
+    {
+        Vec3<double> v = Vec3<double>(2.0*scale, 3.0*scale, 6.0*scale).Normalized();
+
+        EXPECT_DOUBLE_EQ(v.x, 2.0/7.0);
+        EXPECT_DOUBLE_EQ(v.y, 3.0/7.0);
+        EXPECT_DOUBLE_EQ(v.z, 6.0/7.0);
+        EXPECT_DOUBLE_EQ(v.Length(), 1.0);
+    }
+
+    Vec3<double> zero = Vec3<double>().Normalized();
+    EXPECT_EQ(zero.x, 0.0);
+    EXPECT_EQ(zero.y, 0.0);
+    EXPECT_EQ(zero.z, 0.0);
+}

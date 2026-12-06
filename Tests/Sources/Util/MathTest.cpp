@@ -87,6 +87,12 @@ TEST(Math, ModWrapsValue) {
     EXPECT_NEAR(Math::Mod(0.5f, 1.0f), 0.5f, 1e-5f);
 }
 
+TEST(Math, SqrtOfDoubleKeepsDoublePrecision) {
+    EXPECT_EQ(Math::Sqrt(2.0), sqrt(2.0));
+    EXPECT_DOUBLE_EQ(Math::Sqrt(1e300), 1e150);
+    EXPECT_DOUBLE_EQ(Math::Sqrt(1e-300), 1e-150);
+}
+
 TEST(Math, SqrtAndSqr) {
     EXPECT_FLOAT_EQ(Math::Sqrt(9.0f), 3.0f);
     EXPECT_FLOAT_EQ(Math::Sqrt(0.0f), 0.0f);

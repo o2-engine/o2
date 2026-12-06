@@ -192,7 +192,8 @@ namespace o2
     template<typename T>
     Vec3<T> Vec3<T>::operator/(T v) const
     {
-        float t = 1.0f/v;
+        // Float for the float and integer vectors, double for the double ones
+        auto t = 1.0f/v;
         return Vec3((T)(x*t), (T)(y*t), (T)(z*t));
     }
 
