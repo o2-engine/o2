@@ -70,8 +70,13 @@ costs no allocation and no copy. Times are nanoseconds from the frame start.
   trailing `Other` entry.
 - **DumpLog()** — writes the aggregated frame into the log.
 
-Limits: `maxFrameSamples` scopes per frame and `maxDepth` nesting; anything over is dropped and
-counted by `GetFrameDroppedSamples()`.
+Limits: `maxFrameSamples` (65536) scopes per frame and `maxDepth` nesting; anything over is dropped,
+counted by `GetFrameDroppedSamples()`, and its time falls to the scope around it - the panel's title says how many
+were lost. The whole frame body runs in the lifecycle coroutine (`o2 Coroutine Resume`); the frame phases, every
+pass of a render pipeline (by its type name) and the waits for the drawable and the render thread have scopes of
+their own, so the coroutine's own time stays near zero. Where the platform tells it (Metal), the title shows the GPU
+time of the frame, `Render::GetGPUFrameTime()`, smoothed; the GPU command encoders are labeled with the pipeline pass
+that recorded them (`Render::SetPassLabel`), so a GPU capture shows the time of every pass.
 
 ### Editor scope
 Scopes taken while inside an [editor scope](/Docs/en/Editor/editor.md) are dropped. In the editor that

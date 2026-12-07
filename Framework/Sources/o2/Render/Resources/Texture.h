@@ -143,6 +143,14 @@ namespace o2
         // Returns name of the texture for debugging, empty when it is not set
         const String& GetName() const;
 
+        // Sets whether the depth the passes drawing into this render target is kept after every pass; without it
+        // the GPU drops the depth at the end of a pass (Metal), so a pass that draws into it again later in the frame
+        // finds it undefined. For targets drawn in one pass a frame: the bandwidth of storing it is saved
+        void SetDepthKept(bool kept);
+
+        // Returns whether the depth is kept after a pass into it
+        bool IsDepthKept() const;
+
         // Sets texture filter
         void SetFilter(Filter filter);
 
@@ -179,6 +187,7 @@ namespace o2
         Vec2I mSize; // Size of texture
 
         float mPixelDensity = 1.0f; // Pixels per resolution unit when the texture is a render target
+        bool  mDepthKept = true;    // The depth of a pass into it is stored at its end
 
         Filter        mFilter = Filter::Linear;      // Min/Mag filter
         Wrap          mWrap = Wrap::ClampToEdge;     // S/T wrap mode

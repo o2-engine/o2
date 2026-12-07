@@ -187,6 +187,13 @@ namespace o2
 		// Returns the time the GPU spent on the last completed frame, seconds; 0 where the platform doesn't tell
 		float GetGPUFrameTime() const;
 
+		// Sets whether the depth of the passes into the back buffer is kept after every pass (see
+		// Texture::SetDepthKept): false when no pass of the frame draws into the screen with depth after another one
+		void SetBackBufferDepthKept(bool kept);
+
+		// Returns whether the depth of the back buffer is kept after a pass
+		bool IsBackBufferDepthKept() const;
+
 		// Returns current drawn primitives
 		int GetDrawnPrimitives() const;
 
@@ -351,6 +358,20 @@ namespace o2
 		// differs from the one the previous frame has recorded: steady geometry costs no copying
 		void DrawGeometry(const Ref<RenderGeometry>& geometry, const Ref<Material>& material);
 
+		// Draws geometry with the texture over the material's one; a persistent geometry is drawn from its GPU copy
+		void DrawGeometry(const Ref<RenderGeometry>& geometry, const Ref<Material>& material, const TextureRef& texture);
+
+		// Sets the data the vertex shaders of the following draws read (see RenderDataBuffer); null for none. Reset
+		// every frame
+		void SetVertexDataBuffer(const Ref<RenderDataBuffer>& buffer);
+
+		// Returns the data the vertex shaders of the following draws read
+		const Ref<RenderDataBuffer>& GetVertexDataBuffer() const;
+
+		// Writes the vertices of a persistent geometry in the vertex type the platform draws it with, the V of the
+		// texture coordinates mirrored when asked
+		static void FillPersistentVertices(const RenderGeometry& geometry, const VertexType& type, bool flipV, UInt8* out);
+
 		// Returns true when nothing of the rectangle in the camera space gets to the target: it is out of the
 		// target bounds or of the scissor clipping. Always false with a 3D camera
 		bool IsClipped(const RectF& rect) const;
@@ -364,6 +385,10 @@ namespace o2
 		// Draws the triangles as the debug mode asks: their edges by lines or the fill added up
 		void DrawBufferInDebugMode(const UInt8* vertices, UInt verticesCount, const VertexType& vertexType,
 								   VertexIndex* indexes, UInt trianglesCount);
+
+		// Draws a persistent geometry from its GPU copy as a draw call of its own; false when it has to be copied
+		bool DrawPersistentGeometry(const Ref<RenderGeometry>& geometry, const Ref<Material>& material,
+									const TextureRef& texture);
 
 		void DrawBufferChunked(PrimitiveType primitiveType, const UInt8* vertices, UInt verticesCount,
 							   const VertexType& vertexType, VertexIndex* indexes, UInt elementsCount,
@@ -473,6 +498,9 @@ namespace o2
 		BatchStatistics mBatchStatistics;         // Batching counters of current frame
 
 		Vector<Ref<RenderGeometry>> mBatchGeometries; // Retained geometries of the batch being filled, not copied yet
+		Ref<RenderGeometry>         mPersistentGeometry; // Persistent geometry of the batch being drawn, from its GPU copy
+		Ref<RenderDataBuffer>       mVertexDataBuffer;   // Data the vertex shaders of the following draws read
+		Ref<RenderDataBuffer>       mBatchDataBuffer;    // Data the vertex shader of the batch being filled reads
 		UInt64                      mLastRetainedDataId = 0; // Identifier of the last data built from retained geometries
 
 		// What a batch of retained geometries was made of at the previous frames, for the render without a render thread
@@ -562,6 +590,7 @@ namespace o2
 
 		bool                mMultithreadedRender = false; // Whether draws are recorded on the main thread and submitted on the render thread
 		const char*         mPassLabel = nullptr;         // Name of the render pass being drawn, labels the GPU encoders
+		bool                mBackBufferDepthKept = true;  // The depth of a pass into the screen is stored at its end
 		std::atomic<float>  mGPUFrameTime{ 0.0f };        // GPU time of the last completed frame, seconds, set when the GPU finishes it
 		RenderThread        mRenderThread;                // Dedicated GPU submission thread (used when multithreaded)
 		RenderCommandBuffer mCommandBuffer;               // Draw commands recorded for the current frame

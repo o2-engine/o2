@@ -34,6 +34,24 @@ When a mesh is submitted for drawing, its vertices and indices are copied into t
 
 Geometry that its owner keeps between frames is drawn without that copying. `o2::RenderGeometry` holds `Vertex` vertices in the camera space and a pointer to triangle indexes; `Render::DrawGeometry(geometry, material)` puts it into a batch of such geometries. When the batch is closed, the render compares the versions of its geometries with what the same command of the previous frame was recorded from (`RenderDrawCommand::retainedGeometries`): the same list leaves the recorded bytes as they are, another one is built right in the command. The Metal backends (macOS, iOS) also keep the GPU buffers of a batch that has come unchanged for 4 frames in a row, so such a batch is uploaded once. The owner calls `RenderGeometry::OnChanged()` after every change and does not change a geometry while `IsQueued()` is true (it is drawn and its batch is not sent yet) — it makes another one. Without a render thread (the OpenGL backends: Windows, Linux, Android, WebAssembly) the render remembers what the batches of retained geometries of a frame were made of, by their order (`Render::RetainedBatchSlot`). A batch of the default material that has come the same for 4 frames gets its own vertex and index buffers on GPU (`o2::RetainedBatchesGL`) and is then drawn from them with no copying; until then, and with another material, its geometries are copied when the batch is closed. A copy the frame has not drawn is deleted at the next one. A copied buffer and a retained geometry do not share a batch.
 
+A persistent geometry (`RenderGeometry::persistent = true`) lives on the GPU: `Render::DrawGeometry(geometry, material, texture)` draws it from vertex and index buffers of its own (`RenderGeometry::gpuData`, owned by the platform), uploaded at its first draw and again only when its version changes, never copied into a batch or a recorded command. Every draw of it is a draw call of its own. The buffers keep the platform's layout of a plain vertex (Metal: `Vertex3Tex`, OpenGL: `Vertex`), with V mirrored for a block-compressed texture. `Mesh::SetPersistent(true)` draws a mesh this way (a mesh of the plain `Vertex` type without a texture source rect), `Mesh::OnChanged()` after a change of its vertices or triangles uploads them again; `Mesh3DComponent` draws so.
+
+`Render::SetVertexDataBuffer(buffer)` gives the vertex shaders of the following draws an array of float4 (`o2::RenderDataBuffer`, `OnChanged()` after filling): the places of many objects whose vertices stay on the GPU, as the instances of a mesh or the bones of a palette. Metal: the vertex function declares `constant float4* u_data [[buffer(3)]]`; OpenGL: the program declares `uniform highp sampler2D u_data;` and reads `texelFetch(u_data, ivec2(i % 1024, i / 1024), 0)` - an RGBA32F texture 1024 texels wide on the unit 15. A draw sees the content the buffer has when the frame is submitted, so it is filled once a frame before drawing. The state is reset by `Render::Begin`; a change of it closes the batch.
+
+<details>
+<summary>Pieces placed by a palette</summary>
+
+```cpp
+// Vertices in the space of their pieces, the index of a piece in every vertex; a frame changes only the palette
+mesh->SetPersistent(true);
+palette->GetElement(index*4)[3] = position.x; // ... the rows of the turn with the place in w
+palette->OnChanged();
+o2Render.SetVertexDataBuffer(palette);
+mesh->Draw();
+o2Render.SetVertexDataBuffer(nullptr);
+```
+</details>
+
 `Render::GetBatchStatistics()` returns the counters of the frame: draws and vertices put into batches, `retainedVertices` not copied, and how many batches were closed by another texture, material, primitive type, vertex layout, full buffers or a switch between copied and retained geometry. `Render::IsClipped(rect)` tells that a rectangle of the camera space is out of the target and of the scissor clipping; with a 3D camera it is always false.
 
 ### Materials and shaders

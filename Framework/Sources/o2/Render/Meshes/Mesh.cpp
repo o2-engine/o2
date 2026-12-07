@@ -28,6 +28,7 @@ namespace o2
 
 		vertexCount = mesh.vertexCount;
 		polyCount = mesh.polyCount;
+		mPersistent = mesh.mPersistent;
 
 		memcpy(mVertexData, mesh.mVertexData, mesh.mMaxVertexCount * stride);
 		memcpy(mIndexData, mesh.mIndexData, mesh.mMaxPolyCount * 3 * sizeof(VertexIndex));
@@ -61,6 +62,8 @@ namespace o2
 
 		vertexCount = other.vertexCount;
 		polyCount = other.polyCount;
+		mPersistent = other.mPersistent;
+		mGeometryDirty = true;
 
 		memcpy(mVertexData, other.mVertexData, other.mMaxVertexCount * stride);
 		memcpy(mIndexData, other.mIndexData, other.mMaxPolyCount * 3 * sizeof(VertexIndex));
@@ -117,8 +120,65 @@ namespace o2
 
 	void Mesh::Draw()
 	{
+		if (mPersistent && polyCount > 0 && mVertexType == Vertex::Type() && mTextureSrcRect == RectI())
+		{
+			if (!mGeometry || mGeometryDirty)
+				SyncGeometry();
+
+			o2Render.DrawGeometry(mGeometry, GetMaterial(), mTexture);
+			OnDrawn();
+			return;
+		}
+
 		o2Render.DrawMesh(this);
 		OnDrawn();
+	}
+
+	void Mesh::SetPersistent(bool persistent)
+	{
+		mPersistent = persistent;
+		mGeometryDirty = true;
+		if (!persistent)
+			mGeometry = nullptr;
+	}
+
+	bool Mesh::IsPersistent() const
+	{
+		return mPersistent;
+	}
+
+	void Mesh::OnChanged()
+	{
+		mGeometryDirty = true;
+	}
+
+	namespace
+	{
+		struct PersistentMeshIndexes: public RefCounterable
+		{
+			Vector<VertexIndex> indexes;
+		};
+	}
+
+	void Mesh::SyncGeometry()
+	{
+		if (!mGeometry)
+		{
+			mGeometry = mmake<RenderGeometry>();
+			mGeometry->persistent = true;
+		}
+
+		auto indexes = mmake<PersistentMeshIndexes>();
+		indexes->indexes.Resize((int)polyCount*3);
+		memcpy(indexes->indexes.Data(), mIndexData, (size_t)polyCount*3*sizeof(VertexIndex));
+
+		mGeometry->vertices.Resize((int)vertexCount);
+		memcpy(mGeometry->vertices.Data(), mVertexData, (size_t)vertexCount*sizeof(Vertex));
+		mGeometry->indexes = indexes->indexes.Data();
+		mGeometry->trianglesCount = polyCount;
+		mGeometry->indexesOwner = indexes;
+		mGeometry->OnChanged();
+		mGeometryDirty = false;
 	}
 
 	void Mesh::SetTexture(const TextureRef& texture)

@@ -167,6 +167,16 @@ namespace o2
         return mFilter;
     }
 
+    void Texture::SetDepthKept(bool kept)
+    {
+        mDepthKept = kept;
+    }
+
+    bool Texture::IsDepthKept() const
+    {
+        return mDepthKept;
+    }
+
     void Texture::SetWrap(Wrap wrap)
     {
         mWrap = wrap;

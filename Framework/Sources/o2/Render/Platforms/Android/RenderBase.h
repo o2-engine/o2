@@ -18,6 +18,7 @@ namespace o2
         GLuint mActiveProgram = 0;               // Currently active shader program
         GLint  mActiveMvpUniform = -1;           // Currently active transform uniform location
         GLint  mActiveTextureSample = -1;        // Currently active texture sampler uniform location
+        GLint  mActiveDataUniform = -1;     // The vertex data sampler (u_data) of the active program, -1 for none
         GLint  mActivePosAttribute = -1;         // Currently active position attribute location
         GLint  mActiveColorAttribute = -1;       // Currently active color attribute location
         GLint  mActiveUVAttribute = -1;          // Currently active texcoords attribute location

@@ -170,10 +170,12 @@ namespace o2
             worldTransform = owner->transform->GetWorldTransform3D();
 
         mMeshRawAlbedo = ScenePassFilters::IsRawAlbedoMode();
+        mMesh.SetPersistent(true);
 
         TextureSource textureSource = mTexture ? mTexture->GetTextureSource() : TextureSource();
         Mesh3DPrimitives::FillMesh(mMesh, mMeshAsset->GetMeshData(), worldTransform, mColor, textureSource,
                                    mShaded && !mMeshRawAlbedo);
+        mMesh.OnChanged();
     }
 
     void Mesh3DComponent::OnDeserialized(const DataValue& node)

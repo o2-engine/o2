@@ -1,6 +1,7 @@
 #pragma once
 
 #include "o2/Render/IDrawable.h"
+#include "o2/Render/Resources/RenderGeometry.h"
 #include "o2/Render/Resources/TextureRef.h"
 #include "o2/Utils/Debug/Assert.h"
 #include "o2/Utils/Math/Vertex.h"
@@ -83,6 +84,16 @@ namespace o2
 		// Drawing mesh
 		void Draw();
 
+		// Draws from a copy kept on the GPU between frames, which OnChanged refreshes: for meshes that stay the same
+		// over many frames. Meshes of the plain Vertex type without a texture source rect; the others are copied
+		void SetPersistent(bool persistent);
+
+		// Returns true when it is drawn from a GPU copy
+		bool IsPersistent() const;
+
+		// Must be called after the vertices or the triangles of a persistent mesh have changed
+		void OnChanged();
+
 		// Sets texture
 		void SetTexture(const TextureRef& texture);
 
@@ -107,6 +118,14 @@ namespace o2
 
         UInt mMaxVertexCount = 0; // Max size of vertex buffer
         UInt mMaxPolyCount = 0;   // Max polygons count, mMaxPolyCount*3 - is index buffer max size
+
+        bool                mPersistent = false;   // Drawn from a copy kept on the GPU
+        bool                mGeometryDirty = true; // The copy differs from the vertices and the triangles
+        Ref<RenderGeometry> mGeometry;             // The copy of a persistent mesh
+
+    protected:
+        // Copies the vertices and the triangles into the persistent geometry
+        void SyncGeometry();
 
         friend class Render;
         friend class Sprite;

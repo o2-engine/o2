@@ -1,3 +1,4 @@
+#include "o2/Render/Platforms/Apple/PersistentBuffersMetal.h"
 #include "o2/stdafx.h"
 
 #ifdef PLATFORM_MAC
@@ -422,7 +423,8 @@ namespace o2
                 renderPassDescriptor.depthAttachment.clearDepth = 1.0;
                 renderPassDescriptor.depthAttachment.loadAction = mNeedDepthClear ? MTLLoadActionClear :
                                                                                     MTLLoadActionLoad;
-                renderPassDescriptor.depthAttachment.storeAction = MTLStoreActionStore;
+                bool keepDepth = mCurrentRenderTarget ? mCurrentRenderTarget->IsDepthKept() : mBackBufferDepthKept;
+                renderPassDescriptor.depthAttachment.storeAction = keepDepth ? MTLStoreActionStore : MTLStoreActionDontCare;
 
                 RenderDevice::renderEncoder = [RenderDevice::commandBuffer
                                                renderCommandEncoderWithDescriptor:renderPassDescriptor];
@@ -441,9 +443,19 @@ namespace o2
             NSUInteger vertexDataSize = (NSUInteger)mLastDrawVertex * mCurrentBatchVertexType.GetStride();
             NSUInteger indexDataSize = (NSUInteger)mLastDrawIdx * sizeof(VertexIndex);
 
+            id<MTLBuffer> persistentVertices = nil;
+            id<MTLBuffer> persistentIndexes = nil;
+            if (mPersistentGeometry)
+            {
+                bool flip = mCurrentDrawTexture && Texture::IsFormatCompressed(mCurrentDrawTexture->GetFormat());
+                auto buffers = GetMetalGeometryBuffers(RenderDevice::device, *mPersistentGeometry, mCurrentBatchVertexType, flip);
+                persistentVertices = buffers->vertices;
+                persistentIndexes = buffers->indexes;
+            }
+
             // Frame geometry overflows the buffers: retire them until the frame ends and continue in fresh ones
-            if (mVertexBufferOffset + vertexDataSize > [RenderDevice::vertexBuffer length] ||
-                mIndexBufferOffset + indexDataSize > [RenderDevice::indexBuffer length])
+            if (!persistentVertices && (mVertexBufferOffset + vertexDataSize > [RenderDevice::vertexBuffer length] ||
+                mIndexBufferOffset + indexDataSize > [RenderDevice::indexBuffer length]))
             {
                 int frameIndex = RenderDevice::currentBufferIndex;
                 RetireOverflowBuffer(RenderDevice::vertexBuffer, RenderDevice::vertexBuffers[frameIndex], frameIndex);
@@ -458,8 +470,11 @@ namespace o2
                 mIndexBufferOffset = 0;
             }
 
-            memcpy((Byte*)[RenderDevice::vertexBuffer contents] + mVertexBufferOffset, mVertexData, vertexDataSize);
-            memcpy((Byte*)[RenderDevice::indexBuffer contents] + mIndexBufferOffset, mVertexIndexData, indexDataSize);
+            if (!persistentVertices)
+            {
+                memcpy((Byte*)[RenderDevice::vertexBuffer contents] + mVertexBufferOffset, mVertexData, vertexDataSize);
+                memcpy((Byte*)[RenderDevice::indexBuffer contents] + mIndexBufferOffset, mVertexIndexData, indexDataSize);
+            }
 
             id<MTLRenderCommandEncoder> renderEncoder = RenderDevice::renderEncoder;
 
@@ -500,7 +515,13 @@ namespace o2
                 depthState = mDepthWriteEnabled ? RenderDevice::depthStateEnabled : RenderDevice::depthStateEnabledNoWrite;
             [renderEncoder setDepthStencilState:depthState];
 
-            [renderEncoder setVertexBuffer:RenderDevice::vertexBuffer offset:mVertexBufferOffset atIndex:0];
+            if (persistentVertices)
+                [renderEncoder setVertexBuffer:persistentVertices offset:0 atIndex:0];
+            else
+                [renderEncoder setVertexBuffer:RenderDevice::vertexBuffer offset:mVertexBufferOffset atIndex:0];
+
+            if (mBatchDataBuffer)
+                [renderEncoder setVertexBuffer:GetMetalDataBuffer(RenderDevice::device, *mBatchDataBuffer) offset:0 atIndex:3];
             
             TextureRef primaryTexture = mCurrentDrawTexture ? mCurrentDrawTexture : mWhiteTexture;
             if (primaryTexture && mCurrentMaterial->GetTextureUniform() >= 0)
@@ -548,6 +569,13 @@ namespace o2
             
             static const MTLPrimitiveType primitiveType[3]{ MTLPrimitiveTypeTriangle, MTLPrimitiveTypeTriangle, MTLPrimitiveTypeLine };
             
+            if (persistentIndexes)
+            {
+                [renderEncoder drawIndexedPrimitives:primitiveType[(int)mCurrentPrimitiveType] indexCount:mLastDrawIdx
+                    indexType:MTLIndexTypeUInt32 indexBuffer:persistentIndexes indexBufferOffset:0];
+                return;
+            }
+
             [renderEncoder drawIndexedPrimitives:primitiveType[(int)mCurrentPrimitiveType] indexCount:mLastDrawIdx
                 indexType:MTLIndexTypeUInt32 indexBuffer:RenderDevice::indexBuffer indexBufferOffset:mIndexBufferOffset];
         }
@@ -746,7 +774,8 @@ namespace o2
                 renderPassDescriptor.depthAttachment.clearDepth = 1.0;
                 renderPassDescriptor.depthAttachment.loadAction = command.needDepthClear ? MTLLoadActionClear :
                                                                                           MTLLoadActionLoad;
-                renderPassDescriptor.depthAttachment.storeAction = MTLStoreActionStore;
+                bool keepDepth = command.renderTarget ? command.renderTarget->IsDepthKept() : mBackBufferDepthKept;
+                renderPassDescriptor.depthAttachment.storeAction = keepDepth ? MTLStoreActionStore : MTLStoreActionDontCare;
 
                 RenderDevice::threadEncoder = [RenderDevice::commandBuffer
                                                renderCommandEncoderWithDescriptor:renderPassDescriptor];
@@ -767,7 +796,15 @@ namespace o2
             NSUInteger vertexDataSize = (NSUInteger)command.vertexCount * command.vertexStride;
             NSUInteger indexDataSize = (NSUInteger)command.indexCount * sizeof(VertexIndex);
 
-            if (command.retainedDataReused && command.retainedDataId != 0 && vertexDataSize > 0 && indexDataSize > 0)
+            if (command.persistentGeometry)
+            {
+                bool flip = command.drawTexture && Texture::IsFormatCompressed(command.drawTexture->GetFormat());
+                auto buffers = GetMetalGeometryBuffers(RenderDevice::device, *command.persistentGeometry,
+                                                       Vertex3Tex::Type(), flip);
+                retainedVertexBuffer = buffers->vertices;
+                retainedIndexBuffer = buffers->indexes;
+            }
+            else if (command.retainedDataReused && command.retainedDataId != 0 && vertexDataSize > 0 && indexDataSize > 0)
             {
                 RetainedBatchBuffers& buffers = gRetainedBatches[command.retainedDataId];
                 if (!buffers.vertexBuffer && ++buffers.reusedFrames >= retainedBatchStableFrames)
@@ -852,6 +889,9 @@ namespace o2
                 [renderEncoder setVertexBuffer:retainedVertexBuffer offset:0 atIndex:0];
             else
                 [renderEncoder setVertexBuffer:RenderDevice::vertexBuffer offset:mVertexBufferOffset atIndex:0];
+
+            if (command.dataBuffer)
+                [renderEncoder setVertexBuffer:GetMetalDataBuffer(RenderDevice::device, *command.dataBuffer) offset:0 atIndex:3];
 
             TextureRef primaryTexture = command.drawTexture ? command.drawTexture : mWhiteTexture;
             if (primaryTexture && material->GetTextureUniform() >= 0)
@@ -1135,7 +1175,8 @@ namespace o2
         renderPassDescriptor.depthAttachment.texture = depthTexture;
         renderPassDescriptor.depthAttachment.clearDepth = 1.0;
         renderPassDescriptor.depthAttachment.loadAction = mNeedDepthClear ? MTLLoadActionClear : MTLLoadActionLoad;
-        renderPassDescriptor.depthAttachment.storeAction = MTLStoreActionStore;
+        bool keepDepth = mCurrentRenderTarget ? mCurrentRenderTarget->IsDepthKept() : mBackBufferDepthKept;
+        renderPassDescriptor.depthAttachment.storeAction = keepDepth ? MTLStoreActionStore : MTLStoreActionDontCare;
 
         // The pass stays open: a following batch on the same attachments merges into it
         RenderDevice::renderEncoder = [RenderDevice::commandBuffer

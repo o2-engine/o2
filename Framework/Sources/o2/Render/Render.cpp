@@ -161,6 +161,9 @@ namespace o2
 		ReleaseBatchGeometries();
 
 		mCurrentDrawTexture = nullptr;
+		mPersistentGeometry = nullptr;
+		mVertexDataBuffer = nullptr;
+		mBatchDataBuffer = nullptr;
 		mLastDrawVertex = 0;
 		mLastDrawIdx = 0;
 		mTrianglesCount = 0;
@@ -232,6 +235,105 @@ namespace o2
 		DrawBuffer(PrimitiveType::Polygon, reinterpret_cast<const UInt8*>(geometry->vertices.Data()),
 				   (UInt)geometry->vertices.Count(), Vertex::Type(), const_cast<VertexIndex*>(geometry->indexes),
 				   geometry->trianglesCount, material, TextureRef(), RectI(), true, &geometry);
+	}
+
+	void Render::DrawGeometry(const Ref<RenderGeometry>& geometry, const Ref<Material>& material, const TextureRef& texture)
+	{
+		if (!geometry || geometry->vertices.IsEmpty() || geometry->trianglesCount == 0 || !geometry->indexes)
+			return;
+
+		if (geometry->persistent && DrawPersistentGeometry(geometry, material, texture))
+			return;
+
+		DrawBuffer(PrimitiveType::Polygon, reinterpret_cast<const UInt8*>(geometry->vertices.Data()),
+				   (UInt)geometry->vertices.Count(), Vertex::Type(), const_cast<VertexIndex*>(geometry->indexes),
+				   geometry->trianglesCount, material, texture, RectI(), true, &geometry);
+	}
+
+	bool Render::DrawPersistentGeometry(const Ref<RenderGeometry>& geometry, const Ref<Material>& material,
+										const TextureRef& texture)
+	{
+		if (!mReady || mDebugDrawMode != DebugDrawMode::Normal)
+			return false;
+
+		Ref<Material> drawMaterial;
+		if (material && IsMaterialCompatibleWithCurrentTargets(material))
+			drawMaterial = material;
+		else
+			drawMaterial = mOverrideMaterial ? mOverrideMaterial : mDefaultMaterial;
+
+		if (!drawMaterial)
+			return false;
+
+		mDrawingDepth += 1.0f;
+		if (mClippingEverything)
+			return true;
+
+		// The platform's own layout of a plain vertex: the geometry is uploaded in it once, not per material
+		VertexType vertexType = PlatformResolveBatchVertexType(Vertex::Type(), nullptr);
+
+		DrawPrimitives();
+
+		mCurrentDrawTexture = texture ? texture : drawMaterial->GetTexture();
+		mCurrentPrimitiveType = PrimitiveType::Polygon;
+		mCurrentBatchVertexType = vertexType;
+		BindMaterial(drawMaterial);
+		mBatchDataBuffer = mVertexDataBuffer;
+
+		mPersistentGeometry = geometry;
+		mLastDrawVertex = (UInt)geometry->vertices.Count();
+		mLastDrawIdx = geometry->trianglesCount*3;
+		mTrianglesCount += geometry->trianglesCount;
+		mBatchStatistics.drawBuffers++;
+		mBatchStatistics.vertices += mLastDrawVertex;
+
+		DrawPrimitives();
+		mPersistentGeometry = nullptr;
+		return true;
+	}
+
+	void Render::SetVertexDataBuffer(const Ref<RenderDataBuffer>& buffer)
+	{
+		mVertexDataBuffer = buffer;
+	}
+
+	const Ref<RenderDataBuffer>& Render::GetVertexDataBuffer() const
+	{
+		return mVertexDataBuffer;
+	}
+
+	void Render::FillPersistentVertices(const RenderGeometry& geometry, const VertexType& type, bool flipV, UInt8* out)
+	{
+		size_t stride = type.GetStride();
+		size_t colorOffset = type.GetParamOffset(VertexParam::Color);
+		size_t uvOffset = type.GetParamOffset(VertexParam::TexCoord0);
+		size_t normalOffset = type.GetParamOffset(VertexParam::Normal);
+		bool hasColor = type.HasParam(VertexParam::Color), hasUV = type.HasParam(VertexParam::TexCoord0);
+		bool hasNormal = type.HasParam(VertexParam::Normal);
+
+		memset(out, 0, stride*(size_t)geometry.vertices.Count());
+		for (int i = 0; i < geometry.vertices.Count(); i++)
+		{
+			const Vertex& source = geometry.vertices[i];
+			UInt8* vertex = out + stride*(size_t)i;
+			float position[3] = { source.x, source.y, source.z };
+			memcpy(vertex + type.GetParamOffset(VertexParam::Position), position, sizeof(position));
+
+			if (hasColor)
+				memcpy(vertex + colorOffset, &source.color, sizeof(source.color));
+
+			if (hasUV)
+			{
+				float uv[2] = { source.tu, flipV ? 1.0f - source.tv : source.tv };
+				memcpy(vertex + uvOffset, uv, sizeof(uv));
+			}
+
+			if (hasNormal)
+			{
+				float normal[3] = { source.nx, source.ny, source.nz };
+				memcpy(vertex + normalOffset, normal, sizeof(normal));
+			}
+		}
 	}
 
 	void Render::DrawBuffer(PrimitiveType primitiveType, const UInt8* vertices, UInt verticesCount, const VertexType& vertexType,
@@ -309,6 +411,7 @@ namespace o2
 			mCurrentDrawTexture = texture;
 			mCurrentPrimitiveType = primitiveType;
 			mCurrentBatchVertexType = batchVertexType;
+			mBatchDataBuffer = mVertexDataBuffer;
 
 			BindMaterial(drawMaterial);
 		}
@@ -487,6 +590,8 @@ namespace o2
 			reason = &mBatchStatistics.capacityBreaks;
 		else if (mLastDrawVertex > 0 && retainedGeometry == mBatchGeometries.IsEmpty())
 			reason = &mBatchStatistics.geometryBreaks;
+		else if (mBatchDataBuffer != mVertexDataBuffer)
+			reason = &mBatchStatistics.materialBreaks;
 
 		if (!reason)
 			return false;
@@ -708,6 +813,25 @@ namespace o2
 
 		if (mLastDrawVertex < 1)
 			return;
+
+		if (mPersistentGeometry)
+		{
+			if (mMultithreadedRender)
+				RecordDrawCommand(true, false);
+			else
+				PlatformDrawPrimitives();
+
+			mFrameTrianglesCount += mTrianglesCount;
+			if (!EditorScope::IsInScope())
+			{
+				mSceneTrianglesCount += mTrianglesCount;
+				mSceneDrawCallsCount++;
+			}
+
+			mLastDrawVertex = mTrianglesCount = mLastDrawIdx = 0;
+			mDrawCallsCount++;
+			return;
+		}
 
 		bool reusedData = false;
 		bool commandHoldsData = false;
@@ -991,6 +1115,8 @@ namespace o2
 		}
 
 		command.retainedDataReused = reusedData;
+		command.persistentGeometry = mPersistentGeometry;
+		command.dataBuffer = mBatchDataBuffer;
 
 		command.vertexCount = mLastDrawVertex;
 		command.indexCount = mLastDrawIdx;
@@ -1520,6 +1646,16 @@ namespace o2
 	float Render::GetGPUFrameTime() const
 	{
 		return mGPUFrameTime.load(std::memory_order_relaxed);
+	}
+
+	void Render::SetBackBufferDepthKept(bool kept)
+	{
+		mBackBufferDepthKept = kept;
+	}
+
+	bool Render::IsBackBufferDepthKept() const
+	{
+		return mBackBufferDepthKept;
 	}
 
 	int Render::GetDrawnPrimitives() const

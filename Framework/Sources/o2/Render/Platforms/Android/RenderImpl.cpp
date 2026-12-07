@@ -2,6 +2,7 @@
 
 #ifdef PLATFORM_ANDROID
 #include "o2/Render/Render.h"
+#include "o2/Render/Platforms/PersistentBuffersGL.h"
 #include "o2/Render/Platforms/RetainedBatchesGL.h"
 
 #include "o2/Application/Application.h"
@@ -222,8 +223,15 @@ namespace o2
             PlatformSyncRenderTargetAttachments();
 
         // The attributes are pointed to the buffers of the batch copy, and back to the pool ones at the next batch
-        bool retained = mRetainedDrawDataId != 0 && gRetainedBatches.Bind(mRetainedDrawDataId);
-        if (retained)
+        bool persistent = mPersistentGeometry != nullptr;
+        if (persistent)
+        {
+            bool flip = mCurrentDrawTexture && Texture::IsFormatCompressed(mCurrentDrawTexture->GetFormat());
+            BindPersistentGeometryGL(*mPersistentGeometry, mCurrentBatchVertexType, flip);
+        }
+
+        bool retained = !persistent && mRetainedDrawDataId != 0 && gRetainedBatches.Bind(mRetainedDrawDataId);
+        if (retained || persistent)
             mBoundAttributesVertexType = VertexType();
 
         if (mCurrentBatchVertexType != mBoundAttributesVertexType)
@@ -259,7 +267,7 @@ namespace o2
         // Orphaned per-batch stores: glBufferSubData into a buffer with pending draws makes the
         // Mali driver ghost the whole buffer (copies the full 2.4 MB per batch). Fresh stores
         // avoid it; indexes come from the batcher pool-buffer-absolute, rebase them to this store
-        if (!retained)
+        if (!retained && !persistent)
         {
             for (UInt i = 0; i < mLastDrawIdx; i++)
                 mVertexIndexData[i] -= mVertexBufferIdx;
@@ -275,11 +283,14 @@ namespace o2
         glUniform1i(mActiveTextureSample, 0);
         GL_CHECK_ERROR();
 
+        if (mBatchDataBuffer)
+            BindDataBufferGL(*mBatchDataBuffer, mActiveDataUniform);
+
         glDrawElements(primitiveType[(int)mCurrentPrimitiveType], mLastDrawIdx,
                        GL_UNSIGNED_INT, (void*)0);
         GL_CHECK_ERROR();
 
-        if (retained)
+        if (retained || persistent)
         {
             glBindBuffer(GL_ARRAY_BUFFER, mVertexBuffersPool[mCurrentBufferIdx]);
             glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mIndexBuffersPool[mCurrentBufferIdx]);
@@ -458,6 +469,7 @@ namespace o2
             mActiveProgram = material->mProgram;
             mActiveMvpUniform = material->mTransformUniform;
             mActiveTextureSample = material->mTextureUniform;
+            mActiveDataUniform = glGetUniformLocation(material->mProgram, "u_data");
             mActivePosAttribute = material->mPositionAttribute;
             mActiveColorAttribute = material->mColorAttribute;
             mActiveUVAttribute = material->mTexCoordsAttribute;

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "o2/Render/Resources/RenderDataBuffer.h"
+#include "o2/Render/Resources/RenderGeometry.h"
 #include "o2/Render/Resources/TextureRef.h"
 #include "o2/Utils/Math/Color.h"
 #include "o2/Utils/Math/Rect.h"
@@ -34,6 +36,8 @@ namespace o2
         TextureRef          drawTexture;            // Primary texture
         const char*         passLabel = nullptr;    // Render pass that recorded it, labels the GPU encoder
         Ref<Material>       material;               // Material used
+        Ref<RenderGeometry> persistentGeometry;     // Persistent geometry drawn from its GPU copy instead of the data
+        Ref<RenderDataBuffer> dataBuffer;           // Data the vertex shader reads, null for none
 
         float               mvpMatrix[16] = { 0 };  // Model-view-projection matrix snapshot
 
@@ -67,6 +71,8 @@ namespace o2
         {
             drawTexture = TextureRef();
             material = nullptr;
+            persistentGeometry = nullptr;
+            dataBuffer = nullptr;
             renderTarget = TextureRef();
             extraRenderTargets.Clear();
         }
