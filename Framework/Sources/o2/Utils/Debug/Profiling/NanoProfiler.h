@@ -36,7 +36,7 @@ namespace o2
     class NanoProfiler
     {
     public:
-        static constexpr int maxFrameSamples = 8192;      // Recorded samples per frame, extra ones are dropped
+        static constexpr int maxFrameSamples = 65536;     // Recorded samples per frame, extra ones are dropped
         static constexpr int maxDepth = 256;              // Nesting depth, scopes deeper than this are dropped
         static constexpr int maxAggregatedSamples = 512;  // Distinct names AggregateFrame can return
 

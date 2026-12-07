@@ -260,6 +260,8 @@ namespace o2
 
         bool mBaselineEnabled = false; // Show values as a difference from the baseline
 
+        float mGPUTime = 0.0f; // GPU time of the frames, smoothed, seconds; 0 where the platform doesn't tell it
+
         Vec2F mSize;   // Size dragged by the corner grip, zero until the panel was resized
         Vec2F mOffset; // Where the panel was dragged to by its caption bar
 

@@ -151,7 +151,10 @@ namespace o2
 				mRenderThread.Start();
 
 			// Rendezvous: wait for the render thread to finish the previous frame before reusing the buffers
-			mRenderThread.WaitFrameDone();
+			{
+				PROFILE_SAMPLE("Render: wait for the render thread");
+				mRenderThread.WaitFrameDone();
+			}
 			mCommandBuffer.Reset();
 		}
 
@@ -804,7 +807,12 @@ namespace o2
 		{
 			// The main thread hands the recorded frame to the render thread and waits for it to submit
 			// and present — the two threads rendezvous here every frame
-			PlatformAcquireFrameTarget();
+			{
+				PROFILE_SAMPLE("Render: acquire the drawable");
+				PlatformAcquireFrameTarget();
+			}
+
+			PROFILE_SAMPLE("Render: wait for the render thread");
 			mRenderThread.DispatchFrame([this] { SubmitRecordedFrame(); });
 			mRenderThread.WaitFrameDone();
 
@@ -997,6 +1005,7 @@ namespace o2
 		command.renderTarget = mCurrentRenderTarget;
 		command.extraRenderTargets = mExtraRenderTargets;
 		command.resolution = mCurrentResolution;
+		command.passLabel = mPassLabel;
 
 		// Platform-specific submit state (mvp matrix, scissor rect, clear flags)
 		PlatformSnapshotDrawState(command);
@@ -1496,6 +1505,21 @@ namespace o2
 	int Render::GetDrawCallsCount() const
 	{
 		return mDrawCallsCount;
+	}
+
+	void Render::SetPassLabel(const char* label)
+	{
+		mPassLabel = label;
+	}
+
+	const char* Render::GetPassLabel() const
+	{
+		return mPassLabel;
+	}
+
+	float Render::GetGPUFrameTime() const
+	{
+		return mGPUFrameTime.load(std::memory_order_relaxed);
 	}
 
 	int Render::GetDrawnPrimitives() const

@@ -702,7 +702,25 @@ namespace o2
 
         // The captions are a text line tall, so they are centred in the taller bar
         const float captionY = rect.top - (kHeaderHeight - kLineHeight)*0.5f;
-        PlaceCaption(Vec2F(rect.left + kPadding, captionY), "Profiler", kCaptionTextColor, 120.0f);
+        // The scopes are the processor's time; the GPU draws the frame on its own, so its time goes into the title
+        char title[96] = "Profiler";
+        const float gpuTime = o2Render.GetGPUFrameTime();
+        if (gpuTime > 0.0f)
+        {
+            mGPUTime = mGPUTime > 0.0f ? Math::Lerp(mGPUTime, gpuTime, 0.1f) : gpuTime;
+            snprintf(title, sizeof(title), "Profiler   GPU %.1f ms", mGPUTime*1000.0f);
+        }
+
+        // Scopes past the frame's capacity are lost and their time falls to the scope around them: say so
+        const int dropped = NanoProfiler::GetFrameDroppedSamples();
+        if (dropped > 0)
+        {
+            const size_t used = strlen(title);
+            snprintf(title + used, sizeof(title) - used, "   %d scopes lost", dropped);
+        }
+
+        PlaceCaption(Vec2F(rect.left + kPadding, captionY), title, kCaptionTextColor,
+                     Math::Max(120.0f, mBaselineRect.left - rect.left - kPadding*2.0f));
         PlaceCaption(Vec2F(mBaselineRect.left + 12.0f, captionY), "Base", kCaptionTextColor,
                      kBaselineButtonWidth - 20.0f);
 

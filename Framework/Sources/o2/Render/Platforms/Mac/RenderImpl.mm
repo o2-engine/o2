@@ -426,7 +426,7 @@ namespace o2
 
                 RenderDevice::renderEncoder = [RenderDevice::commandBuffer
                                                renderCommandEncoderWithDescriptor:renderPassDescriptor];
-                RenderDevice::renderEncoder.label = @"Default";
+                RenderDevice::renderEncoder.label = mPassLabel ? [NSString stringWithUTF8String:mPassLabel] : @"Default";
 
                 RenderDevice::encoderColorTexture = colorTexture;
                 RenderDevice::encoderDepthTexture = depthTexture;
@@ -750,7 +750,8 @@ namespace o2
 
                 RenderDevice::threadEncoder = [RenderDevice::commandBuffer
                                                renderCommandEncoderWithDescriptor:renderPassDescriptor];
-                RenderDevice::threadEncoder.label = @"Threaded";
+                RenderDevice::threadEncoder.label = command.passLabel ? [NSString stringWithUTF8String:command.passLabel] :
+                                                                        @"Threaded";
 
                 RenderDevice::threadEncoderColorTexture = colorTexture;
                 RenderDevice::threadEncoderDepthTexture = depthTexture;
@@ -933,7 +934,12 @@ namespace o2
         // without blocking on GPU/vsync, so the main thread (which rendezvouses with it) isn't stalled
         // until the display refresh and the display link keeps running at full rate
         __block dispatch_semaphore_t semaphore = RenderDevice::frameSemaphore;
-        [RenderDevice::commandBuffer addCompletedHandler:^(id<MTLCommandBuffer>) {
+        std::atomic<float>* gpuFrameTime = &mGPUFrameTime;
+        [RenderDevice::commandBuffer addCompletedHandler:^(id<MTLCommandBuffer> buffer) {
+            double gpuTime = buffer.GPUEndTime - buffer.GPUStartTime;
+            if (gpuTime > 0.0)
+                gpuFrameTime->store((float)gpuTime, std::memory_order_relaxed);
+
             dispatch_semaphore_signal(semaphore);
         }];
 
