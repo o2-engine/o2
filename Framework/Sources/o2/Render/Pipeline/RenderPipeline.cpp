@@ -38,7 +38,9 @@ namespace o2
     {
         context.pipeline = this;
 
-        const char* label = o2Render.GetPassLabel();
+        // Without a render (headless) the passes run unlabeled
+        bool labeled = Render::IsSingletonInitialzed();
+        const char* label = labeled ? o2Render.GetPassLabel() : nullptr;
         for (auto& pass : mPasses)
         {
             if (!pass || !pass->IsEnabled())
@@ -46,11 +48,14 @@ namespace o2
 
             const String& name = pass->GetType().GetName();
             PROFILE_SAMPLE_NAMED(name.Data(), name);
-            o2Render.SetPassLabel(name.Data());
+            if (labeled)
+                o2Render.SetPassLabel(name.Data());
+
             pass->Execute(context);
         }
 
-        o2Render.SetPassLabel(label);
+        if (labeled)
+            o2Render.SetPassLabel(label);
     }
 }
 // --- META ---

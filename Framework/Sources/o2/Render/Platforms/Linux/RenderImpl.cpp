@@ -2,6 +2,7 @@
 
 #if defined(PLATFORM_LINUX) && !defined(O2_RENDER_GLES2)
 #include "o2/Render/Render.h"
+#include "o2/Render/Platforms/PersistentBuffersGL.h"
 #include "o2/Render/Platforms/RetainedBatchesGL.h"
 
 #include "o2/Application/Application.h"
@@ -219,7 +220,14 @@ namespace o2
     {
         static const GLenum primitiveType[3]{ GL_TRIANGLES, GL_TRIANGLES, GL_LINES };
 
-        if (mRetainedDrawDataId != 0 && gRetainedBatches.Bind(mRetainedDrawDataId))
+        bool persistent = mPersistentGeometry != nullptr;
+        if (persistent)
+        {
+            bool flip = mCurrentDrawTexture && Texture::IsFormatCompressed(mCurrentDrawTexture->GetFormat());
+            BindPersistentGeometryGL(*mPersistentGeometry, mCurrentBatchVertexType, flip);
+        }
+
+        if (persistent || (mRetainedDrawDataId != 0 && gRetainedBatches.Bind(mRetainedDrawDataId)))
         {
             BindBufferAttributes(mCurrentBatchVertexType, mActivePosAttribute, mActiveColorAttribute, mActiveUVAttribute,
                                  mActiveNormalAttribute);
@@ -229,6 +237,9 @@ namespace o2
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, mCurrentDrawTexture ? mCurrentDrawTexture->mHandle : mWhiteTexture->mHandle);
             glUniform1i(mActiveTextureSample, 0);
+
+            if (mBatchDataBuffer)
+                BindDataBufferGL(*mBatchDataBuffer, mActiveDataUniform);
 
             glDrawElements(primitiveType[(int)mCurrentPrimitiveType], mLastDrawIdx, GL_UNSIGNED_INT, (void*)0);
             GL_CHECK_ERROR();
@@ -274,6 +285,9 @@ namespace o2
         glBindTexture(GL_TEXTURE_2D, mCurrentDrawTexture ? mCurrentDrawTexture->mHandle : mWhiteTexture->mHandle);
         glUniform1i(mActiveTextureSample, 0);
         GL_CHECK_ERROR();
+
+        if (mBatchDataBuffer)
+            BindDataBufferGL(*mBatchDataBuffer, mActiveDataUniform);
 
         glDrawElements(primitiveType[(int)mCurrentPrimitiveType], mLastDrawIdx, GL_UNSIGNED_INT, (void*)(mIndexBufferIdx * sizeof(VertexIndex)));
         GL_CHECK_ERROR();
@@ -446,6 +460,7 @@ namespace o2
             mActiveProgram = material->mProgram;
             mActiveMvpUniform = material->mTransformUniform;
             mActiveTextureSample = material->mTextureUniform;
+            mActiveDataUniform = glGetUniformLocation(material->mProgram, "u_data");
             mActivePosAttribute = material->mPositionAttribute;
             mActiveColorAttribute = material->mColorAttribute;
             mActiveUVAttribute = material->mTexCoordsAttribute;

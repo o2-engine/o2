@@ -19,6 +19,12 @@ namespace o2
         UInt                trianglesCount = 0; // Count of triangles
         Ref<RefCounterable> indexesOwner;       // Keeps the indexes alive
 
+        // Kept on the GPU: drawn from buffers of its own, uploaded again only when its version changes, never copied
+        // into the frame's batches. For meshes that stay the same over many frames; every draw of it is a draw call
+        bool persistent = false;
+
+        Ref<RefCounterable> gpuData; // The render platform's copy of a persistent geometry, owned by the platform
+
     public:
         // Default constructor
         RenderGeometry();
