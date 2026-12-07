@@ -30,7 +30,9 @@ namespace o2
     {
     public:
         static constexpr float longTapTime = 0.7f;         // Seconds the corner has to be held to toggle the widget
-        static constexpr float longTapCornerSize = 100.0f; // Side of the toggling corner square, in pixels
+        static constexpr float longTapCornerSize = 100.0f;  // Side of the toggling corner square at least, in points
+        static constexpr float longTapCornerShare = 0.14f;  // ... and at least this share of the screen's shorter side
+        static constexpr float longTapSlop = 0.3f;          // Share of that side the finger may drift while holding
 
     public:
         // Default constructor
@@ -38,6 +40,9 @@ namespace o2
 
         // Destructor
         ~ProfilerOverlay();
+
+        // Returns the square in the top left corner of the safe area a long tap toggles the widget in
+        static RectF GetLongTapCorner();
 
         // Returns the overlay owned by the integration, null when the render isn't initialized
         static ProfilerOverlay* InstancePtr();
