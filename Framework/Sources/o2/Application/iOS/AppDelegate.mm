@@ -1,5 +1,6 @@
 #ifdef PLATFORM_IOS
 #import "AppDelegate.h"
+#import "SceneDelegate.h"
 #import <MetalKit/MetalKit.h>
 #import "ApplicationPlatformWrapper.h"
 #import "RendererView.h"
@@ -17,8 +18,6 @@
 @synthesize window;
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
-    window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
-    
     o2::ApplicationPlatformWrapper::viewController = [[RenderViewController alloc] init];
     
     auto view = [[RenderView alloc] init];
@@ -38,7 +37,13 @@
     
     o2::ApplicationPlatformWrapper::CallInitializePlatform();
     o2::ApplicationPlatformWrapper::LaunchApplication();
-    
+
+    // A scene based app gets its window from O2SceneDelegate when the scene connects. Only Info.plist names that class:
+    // without this reference the linker drops it from the static library
+    if ([[NSBundle mainBundle] objectForInfoDictionaryKey:@"UIApplicationSceneManifest"] && [O2SceneDelegate class])
+        return YES;
+
+    window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
     [window setRootViewController:o2::ApplicationPlatformWrapper::viewController];
     [window makeKeyAndVisible];
     return YES;

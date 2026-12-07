@@ -8,6 +8,8 @@
 #include "o2/Application/Application.h"
 #include "o2/Application/Input.h"
 #include "o2/Application/VKCodes.h"
+#include "o2/Events/EventSystem.h"
+#include "o2/Integration.h"
 #include "o2/Render/Camera.h"
 #include "o2/Render/Render.h"
 #include "o2/Render/Sprite.h"
@@ -249,14 +251,26 @@ namespace o2
         LayoutIn(RectF(-half.x, -half.y, half.x, half.y));
     }
 
+    RectF ProfilerOverlay::GetLongTapCorner()
+    {
+        const Vec2F contentSize = (Vec2F)o2Application.GetContentSize();
+        const float side = Math::Max(longTapCornerSize*o2Application.GetGraphicsScale(),
+                                     Math::Min(contentSize.x, contentSize.y)*longTapCornerShare);
+
+        // Phones keep their top edge for the system bars and round their corners: the square starts inside the safe area
+        const BorderF insets = Integration::IsSingletonInitialzed() ? o2Integration.GetSafeAreaInsets() : BorderF();
+        const float left = -contentSize.x*0.5f + insets.left;
+        const float top = contentSize.y*0.5f - insets.top;
+
+        return RectF(left, top - side, left + side, top);
+    }
+
     bool ProfilerOverlay::CheckToggleInput(float dt)
     {
         if (o2Input.IsKeyPressed(VK_F12))
             return true;
 
-        const Vec2F contentSize = (Vec2F)o2Application.GetContentSize();
-        const RectF corner(-contentSize.x*0.5f, contentSize.y*0.5f - longTapCornerSize,
-                           -contentSize.x*0.5f + longTapCornerSize, contentSize.y*0.5f);
+        const RectF corner = GetLongTapCorner();
 
         if (o2Input.IsCursorPressed())
         {
@@ -271,7 +285,7 @@ namespace o2
             return false;
 
         // A tap that travels is a drag, not a long tap
-        if (!o2Input.IsCursorDown() || (o2Input.GetCursorPos() - mLongTapOrigin).Length() > longTapCornerSize*0.25f)
+        if (!o2Input.IsCursorDown() || (o2Input.GetCursorPos() - mLongTapOrigin).Length() > corner.Width()*longTapSlop)
         {
             mLongTapTracking = false;
             return false;
@@ -282,6 +296,10 @@ namespace o2
             return false;
 
         mLongTapTracking = false;
+
+        // The press that toggled the widget must not also click whatever it started on
+        if (EventSystem::IsSingletonInitialzed())
+            o2Events.BreakCursorEvent();
 
         return true;
     }

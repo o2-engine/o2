@@ -3,6 +3,7 @@
 
 #include "o2/Application/Application.h"
 #include "o2/Application/Input.h"
+#include "o2/Integration.h"
 #include "o2/Render/Render.h"
 #include "o2/Render/Sprite.h"
 #include "o2/Scene/Components/ParticlesEmitterComponent.h"
@@ -433,6 +434,35 @@ TEST(ProfilerOverlayTest, LongTapInTheTopLeftCornerTogglesTheWidget)
 
     EXPECT_FALSE(overlay->IsVisible());
 
+    overlay->SetVisible(wasVisible);
+}
+
+// On a phone the corner square starts below the system bars and grows with the screen; a finger drifts while it holds
+TEST(ProfilerOverlayTest, LongTapCornerStartsInsideTheSafeAreaAndForgivesADrift)
+{
+    auto overlay = ProfilerOverlay::InstancePtr();
+    ASSERT_NE(overlay, nullptr);
+
+    const bool wasVisible = overlay->IsVisible();
+    overlay->SetVisible(false);
+
+    o2Integration.SetSafeAreaOverride(BorderF(0.0f, 0.0f, 0.0f, 40.0f));
+
+    const Vec2F contentSize = (Vec2F)o2Application.GetContentSize();
+    const RectF corner = ProfilerOverlay::GetLongTapCorner();
+    EXPECT_FLOAT_EQ(corner.top, contentSize.y*0.5f - 40.0f);
+    EXPECT_GE(corner.Width(), Math::Min(contentSize.x, contentSize.y)*ProfilerOverlay::longTapCornerShare - 0.01f);
+
+    const Vec2F start(corner.left + corner.Width()*0.85f, corner.top - corner.Height()*0.85f);
+    AppTestDriver::PressCursor(start);
+    AppTestDriver::Wait(ProfilerOverlay::longTapTime*0.5f);
+    AppTestDriver::MoveCursor(start + Vec2F(corner.Width()*0.15f, -corner.Width()*0.1f), 3);
+    AppTestDriver::Wait(ProfilerOverlay::longTapTime*0.5f + 0.2f);
+    AppTestDriver::ReleaseCursor();
+
+    EXPECT_TRUE(overlay->IsVisible());
+
+    o2Integration.ResetSafeAreaOverride();
     overlay->SetVisible(wasVisible);
 }
 
