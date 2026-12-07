@@ -97,6 +97,7 @@ namespace o2
         bool Greater(const T& a, const T& b);
 
         float Sqrt(float value);
+        double Sqrt(double value);
 
         template<typename T>
         T Sqr(T value);

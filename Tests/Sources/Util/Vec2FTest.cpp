@@ -217,3 +217,63 @@ TEST(Vec2F, InvertedFlipsSelectedAxes) {
     EXPECT_EQ(v.Inverted(true, true), Vec2F(-3.0f, -4.0f));
     EXPECT_EQ(v.Inverted(false, false), v);
 }
+
+TEST(Vec2F, DivisionByNumberMultipliesByFloatReciprocal) {
+    float reciprocal = 1.0f/3.0f;
+    Vec2F v = Vec2F(1.0f, 5.0f)/3.0f;
+
+    EXPECT_EQ(v.x, 1.0f*reciprocal);
+    EXPECT_EQ(v.y, 5.0f*reciprocal);
+}
+
+TEST(Vec2F, IntegerVectorDivisionByNumberTruncates) {
+    Vec2I v = Vec2I(7, -9)/2;
+
+    EXPECT_EQ(v.x, 3);
+    EXPECT_EQ(v.y, -4);
+}
+
+TEST(Vec2F, DoubleVectorDivisionByNumberMultipliesByDoubleReciprocal) {
+    double reciprocal = 1.0/3.0;
+    Vec2<double> v = Vec2<double>(1.0, 5.0)/3.0;
+
+    EXPECT_EQ(v.x, 1.0*reciprocal);
+    EXPECT_EQ(v.y, 5.0*reciprocal);
+
+    v /= 7.0;
+    EXPECT_DOUBLE_EQ(v.x, 1.0/21.0);
+    EXPECT_DOUBLE_EQ(v.y, 5.0/21.0);
+}
+
+TEST(Vec2F, DoubleVectorDivisionByNumberOutOfFloatRange) {
+    for (double scale : { 1e-300, 1e-60, 1e60, 1e300 })
+    {
+        Vec2<double> v = Vec2<double>(1.0*scale, 5.0*scale)/scale;
+
+        EXPECT_DOUBLE_EQ(v.x, 1.0);
+        EXPECT_DOUBLE_EQ(v.y, 5.0);
+    }
+}
+
+TEST(Vec2F, DoubleVectorLengthKeepsDoublePrecision) {
+    EXPECT_EQ(Vec2<double>(1.0, 1.0).Length(), sqrt(2.0));
+    EXPECT_EQ(Vec2<double>::Length(Vec2<double>(1.0, 2.0), Vec2<double>(2.0, 3.0)), sqrt(2.0));
+
+    for (double scale : { 1e-150, 1e-30, 1e30, 1e150 })
+        EXPECT_DOUBLE_EQ(Vec2<double>(3.0*scale, 4.0*scale).Length(), 5.0*scale);
+}
+
+TEST(Vec2F, DoubleVectorNormalizedKeepsDoublePrecision) {
+    for (double scale : { 1e-150, 1e-30, 1.0, 1e30, 1e150 })
+    {
+        Vec2<double> v = Vec2<double>(3.0*scale, 4.0*scale).Normalized();
+
+        EXPECT_DOUBLE_EQ(v.x, 0.6);
+        EXPECT_DOUBLE_EQ(v.y, 0.8);
+        EXPECT_DOUBLE_EQ(v.Length(), 1.0);
+    }
+
+    Vec2<double> zero = Vec2<double>().Normalized();
+    EXPECT_EQ(zero.x, 0.0);
+    EXPECT_EQ(zero.y, 0.0);
+}

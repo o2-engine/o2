@@ -128,10 +128,30 @@ TEST(Mat4, DecomposeRoundTrip) {
     ExpectVecNear(outPos, pos, 1e-4f);
     ExpectVecNear(outScale, scale, 1e-4f);
 
-    if (outRot.Dot(rot) < 0.0f)
-        outRot = Quat(-outRot.x, -outRot.y, -outRot.z, -outRot.w);
+    EXPECT_LE(outRot.AngleTo(rot), 1e-6f);
+}
 
-    EXPECT_TRUE(outRot == rot);
+TEST(Mat4, RotationColumnsAreQuaternionAxes) {
+    Quat q = Quat::FromEuler(Vec3F(0.4f, -0.7f, 1.3f));
+    Mat4 m = Mat4::Rotation(q);
+
+    ExpectVecNear(Vec3F(m.m[0], m.m[1], m.m[2]), q.GetXAxis(), 0.0f);
+    ExpectVecNear(Vec3F(m.m[4], m.m[5], m.m[6]), q.GetYAxis(), 0.0f);
+    ExpectVecNear(Vec3F(m.m[8], m.m[9], m.m[10]), q.GetZAxis(), 0.0f);
+}
+
+TEST(Mat4, DecomposeOfRotationRestoresQuaternion) {
+    for (auto& euler : { Vec3F(0.3f, 0.5f, -0.8f), Vec3F(3.0f, 0.1f, 0.2f), Vec3F(0.1f, 0.2f, 3.0f),
+                         Vec3F(3.0f, 0.1f, 3.0f) })
+    {
+        Quat rot = Quat::FromEuler(euler);
+
+        Vec3F outPos, outScale;
+        Quat outRot;
+        Mat4::Rotation(rot).Decompose(outPos, outRot, outScale);
+
+        EXPECT_LE(outRot.AngleTo(rot), 1e-6f);
+    }
 }
 
 TEST(Mat4, ConsistencyWithVec2Rotate) {

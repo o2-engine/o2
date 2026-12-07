@@ -122,6 +122,11 @@ namespace o2
             return sqrtf(value);
         }
 
+        double Sqrt(double value)
+        {
+            return sqrt(value);
+        }
+
         float PI()
         {
             return 3.1415926535897932384626433832795f;

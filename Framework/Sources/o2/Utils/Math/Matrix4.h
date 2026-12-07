@@ -214,30 +214,7 @@ namespace o2
         if (Math::Abs(scale.y) > FLT_EPSILON) yaxis /= scale.y;
         if (Math::Abs(scale.z) > FLT_EPSILON) zaxis /= scale.z;
 
-        float trace = xaxis.x + yaxis.y + zaxis.z;
-
-        if (trace > 0.0f)
-        {
-            float s = Math::Sqrt(trace + 1.0f)*2.0f;
-            rot = Quat((yaxis.z - zaxis.y)/s, (zaxis.x - xaxis.z)/s, (xaxis.y - yaxis.x)/s, s*0.25f);
-        }
-        else if (xaxis.x > yaxis.y && xaxis.x > zaxis.z)
-        {
-            float s = Math::Sqrt(1.0f + xaxis.x - yaxis.y - zaxis.z)*2.0f;
-            rot = Quat(s*0.25f, (yaxis.x + xaxis.y)/s, (zaxis.x + xaxis.z)/s, (yaxis.z - zaxis.y)/s);
-        }
-        else if (yaxis.y > zaxis.z)
-        {
-            float s = Math::Sqrt(1.0f + yaxis.y - xaxis.x - zaxis.z)*2.0f;
-            rot = Quat((yaxis.x + xaxis.y)/s, s*0.25f, (zaxis.y + yaxis.z)/s, (zaxis.x - xaxis.z)/s);
-        }
-        else
-        {
-            float s = Math::Sqrt(1.0f + zaxis.z - xaxis.x - yaxis.y)*2.0f;
-            rot = Quat((zaxis.x + xaxis.z)/s, (zaxis.y + yaxis.z)/s, s*0.25f, (xaxis.y - yaxis.x)/s);
-        }
-
-        rot.Normalize();
+        rot = Quat::FromAxes(xaxis, yaxis, zaxis);
     }
 
     const float* Mat4::Data() const
@@ -263,21 +240,21 @@ namespace o2
     {
         Mat4 res;
 
-        float xx = q.x*q.x, yy = q.y*q.y, zz = q.z*q.z;
-        float xy = q.x*q.y, xz = q.x*q.z, yz = q.y*q.z;
-        float wx = q.w*q.x, wy = q.w*q.y, wz = q.w*q.z;
+        Vec3F xaxis = q.GetXAxis();
+        Vec3F yaxis = q.GetYAxis();
+        Vec3F zaxis = q.GetZAxis();
 
-        res.m[0] = 1.0f - 2.0f*(yy + zz);
-        res.m[1] = 2.0f*(xy + wz);
-        res.m[2] = 2.0f*(xz - wy);
+        res.m[0] = xaxis.x;
+        res.m[1] = xaxis.y;
+        res.m[2] = xaxis.z;
 
-        res.m[4] = 2.0f*(xy - wz);
-        res.m[5] = 1.0f - 2.0f*(xx + zz);
-        res.m[6] = 2.0f*(yz + wx);
+        res.m[4] = yaxis.x;
+        res.m[5] = yaxis.y;
+        res.m[6] = yaxis.z;
 
-        res.m[8] = 2.0f*(xz + wy);
-        res.m[9] = 2.0f*(yz - wx);
-        res.m[10] = 1.0f - 2.0f*(xx + yy);
+        res.m[8] = zaxis.x;
+        res.m[9] = zaxis.y;
+        res.m[10] = zaxis.z;
 
         return res;
     }

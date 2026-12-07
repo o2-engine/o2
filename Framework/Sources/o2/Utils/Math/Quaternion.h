@@ -20,6 +20,11 @@ namespace o2
         inline bool operator==(const Quat& v) const;
         inline bool operator!=(const Quat& v) const;
 
+        inline Quat operator-() const;
+        inline Quat operator+(const Quat& v) const;
+        inline Quat operator-(const Quat& v) const;
+        inline Quat operator*(float v) const;
+
         inline Quat operator*(const Quat& v) const;
         inline Quat operator*=(const Quat& v);
 
@@ -35,6 +40,17 @@ namespace o2
 
         inline Quat Inverted() const;
 
+        // Rotation axis scaled by half the angle
+        inline Vec3F Log() const;
+
+        inline Quat Pow(float power) const;
+
+        inline float AngleTo(const Quat& other) const;
+
+        inline Vec3F GetXAxis() const;
+        inline Vec3F GetYAxis() const;
+        inline Vec3F GetZAxis() const;
+
         // Euler angles order: rotation around X, then Y, then Z (v' = Rz*Ry*Rx*v)
         inline Vec3F ToEuler() const;
 
@@ -42,11 +58,17 @@ namespace o2
         static inline Quat FromAxisAngle(const Vec3F& axis, float rad);
         static inline Quat FromEuler(const Vec3F& radians);
 
+        static inline Quat Exp(const Vec3F& halfAngle);
+
+        static inline Quat FromAxes(const Vec3F& xAxis, const Vec3F& yAxis, const Vec3F& zAxis);
+
         // Returns the shortest arc rotation mapping direction from to direction to
         static inline Quat FromToRotation(const Vec3F& from, const Vec3F& to);
 
         static inline Quat LookRotation(const Vec3F& forward, const Vec3F& up = Vec3F::YAxis());
+
         static inline Quat Slerp(const Quat& a, const Quat& b, float coef);
+        static inline Quat Nlerp(const Quat& a, const Quat& b, float coef);
     };
 
     Quat::Quat():
@@ -66,6 +88,26 @@ namespace o2
     bool Quat::operator!=(const Quat& v) const
     {
         return !(*this == v);
+    }
+
+    Quat Quat::operator-() const
+    {
+        return Quat(-x, -y, -z, -w);
+    }
+
+    Quat Quat::operator+(const Quat& v) const
+    {
+        return Quat(x + v.x, y + v.y, z + v.z, w + v.w);
+    }
+
+    Quat Quat::operator-(const Quat& v) const
+    {
+        return Quat(x - v.x, y - v.y, z - v.z, w - v.w);
+    }
+
+    Quat Quat::operator*(float v) const
+    {
+        return Quat(x*v, y*v, z*v, w*v);
     }
 
     Quat Quat::operator*(const Quat& v) const
@@ -108,10 +150,7 @@ namespace o2
     {
         float ln = Length();
         if (ln > 0)
-        {
-            float t = 1.0f/ln;
-            return Quat(x*t, y*t, z*t, w*t);
-        }
+            return *this*(1.0f/ln);
 
         return Quat();
     }
@@ -126,25 +165,78 @@ namespace o2
         return Quat(-x, -y, -z, w);
     }
 
+    Vec3F Quat::Log() const
+    {
+        Quat shortest = w < 0.0f ? -*this : *this;
+        Vec3F sn(shortest.x, shortest.y, shortest.z);
+        float snLength = sn.Length();
+        float cs = shortest.w;
+
+        if (snLength > 1e-4f*cs)
+            return sn*(Math::Atan2F(snLength, cs)/snLength);
+
+        return cs > 0.0f ? sn/cs : Vec3F();
+    }
+
+    Quat Quat::Pow(float power) const
+    {
+        return Exp(Log()*power);
+    }
+
+    float Quat::AngleTo(const Quat& other) const
+    {
+        Quat relative = Inverted()*other;
+        return 2.0f*Math::Atan2F(Vec3F(relative.x, relative.y, relative.z).Length(), Math::Abs(relative.w));
+    }
+
+    Vec3F Quat::GetXAxis() const
+    {
+        return Vec3F(1.0f - 2.0f*(y*y + z*z), 2.0f*(x*y + w*z), 2.0f*(x*z - w*y));
+    }
+
+    Vec3F Quat::GetYAxis() const
+    {
+        return Vec3F(2.0f*(x*y - w*z), 1.0f - 2.0f*(x*x + z*z), 2.0f*(y*z + w*x));
+    }
+
+    Vec3F Quat::GetZAxis() const
+    {
+        return Vec3F(2.0f*(x*z + w*y), 2.0f*(y*z - w*x), 1.0f - 2.0f*(x*x + y*y));
+    }
+
     Vec3F Quat::ToEuler() const
     {
-        Vec3F res;
+        // For roll, pitch, yaw around X, Y, Z and c, s the cosine and sine of the half pitch:
+        //   (w - y, z + x) = (c - s)*(cos, sin) of (yaw + roll)/2
+        //   (w + y, z - x) = (c + s)*(cos, sin) of (yaw - roll)/2
+        Vec2F sum(w - y, z + x);
+        Vec2F difference(w + y, z - x);
+        float sumLength = sum.Length();
+        float differenceLength = difference.Length();
 
-        float sinPitch = 2.0f*(w*y - z*x);
-        if (Math::Abs(sinPitch) >= 1.0f - 1e-6f)
+        if (sumLength == 0.0f && differenceLength == 0.0f)
+            return Vec3F();
+
+        float halfSum = Math::Atan2F(sum.y, sum.x);
+        float halfDifference = Math::Atan2F(difference.y, difference.x);
+
+        // Gimbal lock: at pitch +-90 degrees roll and yaw collapse into one angle, kept in z
+        const float lockWidth = 8.0f*Math::Epsilon;
+
+        if (sumLength <= lockWidth*differenceLength)
         {
-            // Gimbal lock: at pitch +-90 degrees roll and yaw collapse into one angle, kept in z
-            res.x = 0.0f;
-            res.y = sinPitch > 0.0f ? Math::PI()*0.5f : -Math::PI()*0.5f;
-            res.z = 2.0f*Math::Atan2F(z, w);
-            return res;
+            sumLength = 0.0f;
+            halfSum = halfDifference;
+        }
+        else if (differenceLength <= lockWidth*sumLength)
+        {
+            differenceLength = 0.0f;
+            halfDifference = halfSum;
         }
 
-        res.x = Math::Atan2F(2.0f*(w*x + y*z), 1.0f - 2.0f*(x*x + y*y));
-        res.y = Math::ASin(sinPitch);
-        res.z = Math::Atan2F(2.0f*(w*z + x*y), 1.0f - 2.0f*(y*y + z*z));
-
-        return res;
+        return Vec3F(Math::WrapAngle(halfSum - halfDifference),
+                     2.0f*Math::Atan2F(differenceLength, sumLength) - Math::PI()*0.5f,
+                     Math::WrapAngle(halfSum + halfDifference));
     }
 
     Quat Quat::Identity()
@@ -155,6 +247,9 @@ namespace o2
     Quat Quat::FromAxisAngle(const Vec3F& axis, float rad)
     {
         Vec3F n = axis.Normalized();
+        if (n.SqrLength() == 0.0f)
+            return Identity();
+
         float sn = Math::Sin(rad*0.5f);
         return Quat(n.x*sn, n.y*sn, n.z*sn, Math::Cos(rad*0.5f));
     }
@@ -171,60 +266,83 @@ namespace o2
                     cz*cy*cx + sz*sy*sx);
     }
 
-    Quat Quat::FromToRotation(const Vec3F& from, const Vec3F& to)
+    Quat Quat::Exp(const Vec3F& halfAngle)
     {
-        Vec3F f = from.Normalized();
-        Vec3F t = to.Normalized();
+        float angle = halfAngle.Length();
 
-        float dot = f.Dot(t);
-        if (dot >= 1.0f - 1e-6f)
-            return Identity();
+        float snScale = angle > 1e-3f ? Math::Sin(angle)/angle : 1.0f - angle*angle/6.0f;
+        Vec3F sn = halfAngle*snScale;
 
-        if (dot <= -1.0f + 1e-6f)
+        return Quat(sn.x, sn.y, sn.z, Math::Cos(angle));
+    }
+
+    Quat Quat::FromAxes(const Vec3F& xAxis, const Vec3F& yAxis, const Vec3F& zAxis)
+    {
+        float trace = xAxis.x + yAxis.y + zAxis.z;
+        Quat res;
+
+        if (trace > 0.0f)
         {
-            // Opposite directions: half turn around any perpendicular axis
-            Vec3F axis = f.Cross(Vec3F::XAxis());
-            if (axis.SqrLength() < 1e-6f)
-                axis = f.Cross(Vec3F::YAxis());
-
-            return FromAxisAngle(axis.Normalized(), Math::PI());
+            float s = Math::Sqrt(trace + 1.0f)*2.0f;
+            res = Quat((yAxis.z - zAxis.y)/s, (zAxis.x - xAxis.z)/s, (xAxis.y - yAxis.x)/s, s*0.25f);
+        }
+        else if (xAxis.x > yAxis.y && xAxis.x > zAxis.z)
+        {
+            float s = Math::Sqrt(1.0f + xAxis.x - yAxis.y - zAxis.z)*2.0f;
+            res = Quat(s*0.25f, (yAxis.x + xAxis.y)/s, (zAxis.x + xAxis.z)/s, (yAxis.z - zAxis.y)/s);
+        }
+        else if (yAxis.y > zAxis.z)
+        {
+            float s = Math::Sqrt(1.0f + yAxis.y - xAxis.x - zAxis.z)*2.0f;
+            res = Quat((yAxis.x + xAxis.y)/s, s*0.25f, (zAxis.y + yAxis.z)/s, (zAxis.x - xAxis.z)/s);
+        }
+        else
+        {
+            float s = Math::Sqrt(1.0f + zAxis.z - xAxis.x - yAxis.y)*2.0f;
+            res = Quat((zAxis.x + xAxis.z)/s, (zAxis.y + yAxis.z)/s, s*0.25f, (xAxis.y - yAxis.x)/s);
         }
 
-        Vec3F cross = f.Cross(t);
-        return Quat(cross.x, cross.y, cross.z, 1.0f + dot).Normalized();
+        return res.Normalized();
+    }
+
+    Quat Quat::FromToRotation(const Vec3F& from, const Vec3F& to)
+    {
+        // In double the cross product of almost collinear float directions keeps its digits
+        Vec3<double> f = from;
+        Vec3<double> t = to;
+        double lengths = Math::Sqrt(f.SqrLength()*t.SqrLength());
+        if (lengths == 0.0)
+            return Identity();
+
+        Vec3<double> sn = f.Cross(t);
+        double cs = f.Dot(t);
+
+        // lengths + cs loses its digits near the half turn, where sn^2/(lengths - cs) is the same value
+        double w = cs > 0.0 ? lengths + cs : sn.SqrLength()/(lengths - cs);
+        double length = Math::Sqrt(sn.SqrLength() + w*w);
+
+        if (length == 0.0)
+        {
+            // Opposite directions: half turn around any perpendicular axis
+            Vec3<double> other = Math::Abs(f.x) < Math::Abs(f.y) ? Vec3<double>(1, 0, 0) : Vec3<double>(0, 1, 0);
+            Vec3<double> axis = f.Cross(other).Normalized();
+
+            return Quat((float)axis.x, (float)axis.y, (float)axis.z, 0.0f);
+        }
+
+        sn /= length;
+        return Quat((float)sn.x, (float)sn.y, (float)sn.z, (float)(w/length));
     }
 
     Quat Quat::LookRotation(const Vec3F& forward, const Vec3F& up /*= Vec3F::YAxis()*/)
     {
         Vec3F zaxis = forward.Normalized();
         Vec3F xaxis = up.Cross(zaxis).Normalized();
-        Vec3F yaxis = zaxis.Cross(xaxis);
 
-        float trace = xaxis.x + yaxis.y + zaxis.z;
-        Quat res;
+        if (xaxis.SqrLength() == 0.0f)
+            return FromToRotation(Vec3F::ZAxis(), forward);
 
-        if (trace > 0.0f)
-        {
-            float s = Math::Sqrt(trace + 1.0f)*2.0f;
-            res = Quat((yaxis.z - zaxis.y)/s, (zaxis.x - xaxis.z)/s, (xaxis.y - yaxis.x)/s, s*0.25f);
-        }
-        else if (xaxis.x > yaxis.y && xaxis.x > zaxis.z)
-        {
-            float s = Math::Sqrt(1.0f + xaxis.x - yaxis.y - zaxis.z)*2.0f;
-            res = Quat(s*0.25f, (yaxis.x + xaxis.y)/s, (zaxis.x + xaxis.z)/s, (yaxis.z - zaxis.y)/s);
-        }
-        else if (yaxis.y > zaxis.z)
-        {
-            float s = Math::Sqrt(1.0f + yaxis.y - xaxis.x - zaxis.z)*2.0f;
-            res = Quat((yaxis.x + xaxis.y)/s, s*0.25f, (zaxis.y + yaxis.z)/s, (zaxis.x - xaxis.z)/s);
-        }
-        else
-        {
-            float s = Math::Sqrt(1.0f + zaxis.z - xaxis.x - yaxis.y)*2.0f;
-            res = Quat((zaxis.x + xaxis.z)/s, (zaxis.y + yaxis.z)/s, s*0.25f, (xaxis.y - yaxis.x)/s);
-        }
-
-        return res.Normalized();
+        return FromAxes(xaxis, zaxis.Cross(xaxis), zaxis);
     }
 
     Quat Quat::Slerp(const Quat& a, const Quat& b, float coef)
@@ -235,20 +353,23 @@ namespace o2
         if (dot < 0.0f)
         {
             dot = -dot;
-            end = Quat(-b.x, -b.y, -b.z, -b.w);
+            end = -b;
         }
 
-        if (dot > 0.9995f)
-        {
-            return Quat(Math::Lerp(a.x, end.x, coef), Math::Lerp(a.y, end.y, coef),
-                        Math::Lerp(a.z, end.z, coef), Math::Lerp(a.w, end.w, coef)).Normalized();
-        }
+        if (dot > 0.9999f)
+            return Math::Lerp(a, end, coef).Normalized();
 
         float angle = Math::ACos(dot);
         float sn = Math::Sin(angle);
         float ca = Math::Sin((1.0f - coef)*angle)/sn;
         float cb = Math::Sin(coef*angle)/sn;
 
-        return Quat(a.x*ca + end.x*cb, a.y*ca + end.y*cb, a.z*ca + end.z*cb, a.w*ca + end.w*cb);
+        return a*ca + end*cb;
+    }
+
+    Quat Quat::Nlerp(const Quat& a, const Quat& b, float coef)
+    {
+        Quat end = a.Dot(b) < 0.0f ? -b : b;
+        return Math::Lerp(a, end, coef).Normalized();
     }
 }
