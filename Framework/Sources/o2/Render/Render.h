@@ -1,5 +1,10 @@
 #pragma once
 
+#include <atomic>
+
+// Render::GetGPUFrameTime is there: code built against older engines checks it
+#define O2_RENDER_GPU_FRAME_TIME
+
 #include "ft2build.h"
 #include FT_FREETYPE_H
 
@@ -171,6 +176,16 @@ namespace o2
 
 		// Returns index of the frame being drawn, the count of Begin calls
 		UInt64 GetFrameIndex() const;
+
+		// Sets the name of the render pass being drawn (a string of static lifetime, null for none): the GPU
+		// command encoders are labeled with it, so a GPU capture shows the time of every pass
+		void SetPassLabel(const char* label);
+
+		// Returns the name of the render pass being drawn
+		const char* GetPassLabel() const;
+
+		// Returns the time the GPU spent on the last completed frame, seconds; 0 where the platform doesn't tell
+		float GetGPUFrameTime() const;
 
 		// Returns current drawn primitives
 		int GetDrawnPrimitives() const;
@@ -546,6 +561,8 @@ namespace o2
 		float mDrawingDepth = 0.0f; // Current drawing depth, increments after each drawing drawables
 
 		bool                mMultithreadedRender = false; // Whether draws are recorded on the main thread and submitted on the render thread
+		const char*         mPassLabel = nullptr;         // Name of the render pass being drawn, labels the GPU encoders
+		std::atomic<float>  mGPUFrameTime{ 0.0f };        // GPU time of the last completed frame, seconds, set when the GPU finishes it
 		RenderThread        mRenderThread;                // Dedicated GPU submission thread (used when multithreaded)
 		RenderCommandBuffer mCommandBuffer;               // Draw commands recorded for the current frame
 

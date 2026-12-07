@@ -498,10 +498,16 @@ namespace o2
 
 	void Integration::PreUpdateFrame(float dt, float realDt)
 	{
-		mInput->PreUpdate();
+		{
+			PROFILE_SAMPLE("Input pre-update");
+			mInput->PreUpdate();
+		}
 
 		mTime->Update(realDt);
-		UpdateDebug(dt);
+		{
+			PROFILE_SAMPLE("Debug update");
+			UpdateDebug(dt);
+		}
 		UpdateProfiler(dt);
 		UpdateTaskManager(dt);
 		UpdateNetwork(dt);
@@ -533,7 +539,10 @@ namespace o2
 
 	void Integration::MainUpdateFrame(float dt)
 	{
-		OnUpdate(dt);
+		{
+			PROFILE_SAMPLE("Application update");
+			OnUpdate(dt);
+		}
 		UpdateScene(dt);
 
 		PostUpdateEventSystem();
@@ -543,7 +552,10 @@ namespace o2
 	{
 		mRender->Begin();
 
-		mMainListenersLayer->OnBeginDraw();
+		{
+			PROFILE_SAMPLE("Listeners begin draw");
+			mMainListenersLayer->OnBeginDraw();
+		}
 		mRender->SetCamera(Camera());
 		mMainListenersLayer->camera = o2Render.GetCamera();
 		mFrameDrawing = true;
@@ -552,16 +564,25 @@ namespace o2
 	void Integration::DrawFrame()
 	{
 		DrawScene();
-		OnDraw();
+		{
+			PROFILE_SAMPLE("Application draw");
+			OnDraw();
+		}
 		DrawUIManager();
-		DrawDebug();
+		{
+			PROFILE_SAMPLE("Debug draw");
+			DrawDebug();
+		}
 		DrawProfiler();
 	}
 
 	void Integration::PostDrawFrame()
 	{
-		mMainListenersLayer->OnEndDraw();
-		mMainListenersLayer->OnDrawn(Camera::Default().GetBasis());
+		{
+			PROFILE_SAMPLE("Listeners end draw");
+			mMainListenersLayer->OnEndDraw();
+			mMainListenersLayer->OnDrawn(Camera::Default().GetBasis());
+		}
 
 		if (o2Input.IsKeyDown(VK_F1))
 			mRender->DrawCross(o2Input.cursorPos.Get(), 20, Color4::Red());
@@ -572,12 +593,22 @@ namespace o2
 
 	void Integration::PostUpdateFrame(float dt)
 	{
-		mInput->Update(dt);
-		mUIManager->Update();
-
-		mSounds->Update(dt);
-
-		mAssets->CheckAssetsUnload();
+		{
+			PROFILE_SAMPLE("Input update");
+			mInput->Update(dt);
+		}
+		{
+			PROFILE_SAMPLE("UI update");
+			mUIManager->Update();
+		}
+		{
+			PROFILE_SAMPLE("Sounds update");
+			mSounds->Update(dt);
+		}
+		{
+			PROFILE_SAMPLE("Assets unload check");
+			mAssets->CheckAssetsUnload();
+		}
 	}
 
 	void Integration::DrawScene()

@@ -32,6 +32,7 @@ namespace o2
         bool                skinnedVertexType = false; // Whether the batch used the skinned vertex layout
 
         TextureRef          drawTexture;            // Primary texture
+        const char*         passLabel = nullptr;    // Render pass that recorded it, labels the GPU encoder
         Ref<Material>       material;               // Material used
 
         float               mvpMatrix[16] = { 0 };  // Model-view-projection matrix snapshot

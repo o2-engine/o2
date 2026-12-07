@@ -1,6 +1,8 @@
 #include "o2/stdafx.h"
 #include "RenderPipeline.h"
 
+#include "o2/Render/Render.h"
+
 namespace o2
 {
     RenderPipeline::RenderPipeline()
@@ -36,11 +38,19 @@ namespace o2
     {
         context.pipeline = this;
 
+        const char* label = o2Render.GetPassLabel();
         for (auto& pass : mPasses)
         {
-            if (pass && pass->IsEnabled())
-                pass->Execute(context);
+            if (!pass || !pass->IsEnabled())
+                continue;
+
+            const String& name = pass->GetType().GetName();
+            PROFILE_SAMPLE_NAMED(name.Data(), name);
+            o2Render.SetPassLabel(name.Data());
+            pass->Execute(context);
         }
+
+        o2Render.SetPassLabel(label);
     }
 }
 // --- META ---
