@@ -208,6 +208,33 @@ namespace o2
         pool = nil;
     }
 
+    // A frame the GPU failed to run is otherwise silent: after a few of them the system stops running the app's frames
+    // and the picture freezes while the game goes on. Called on Metal's completion thread
+    // O2_METAL_ENCODER_STATUS=1 makes a failed frame name the pass that failed in its error (costs a little GPU time)
+    static id<MTLCommandBuffer> NewFrameCommandBuffer()
+    {
+        static const bool encoderStatus = getenv("O2_METAL_ENCODER_STATUS") != nullptr;
+        if (!encoderStatus)
+            return [RenderDevice::commandQueue commandBuffer];
+
+        MTLCommandBufferDescriptor* descriptor = [[MTLCommandBufferDescriptor alloc] init];
+        descriptor.errorOptions = MTLCommandBufferErrorOptionEncoderExecutionStatus;
+        id<MTLCommandBuffer> buffer = [RenderDevice::commandQueue commandBufferWithDescriptor:descriptor];
+        [descriptor release];
+        return buffer;
+    }
+
+    static void LogCommandBufferError(id<MTLCommandBuffer> buffer)
+    {
+        static std::atomic<int> logged(0);
+        if (buffer.status != MTLCommandBufferStatusError || logged.fetch_add(1) >= 20)
+            return;
+
+        NSError* error = buffer.error;
+        NSLog(@"o2 Metal: command buffer '%@' failed, code %ld: %@ %@", buffer.label, (long)error.code,
+              error.localizedDescription, error.userInfo);
+    }
+
     void Render::InitializePlatform()
     {
         mLog->Out("Initializing Metal render..");
@@ -596,6 +623,7 @@ namespace o2
                 RegisterVsyncMarker(RenderDevice::view.currentDrawable);
             }
 
+            [RenderDevice::commandBuffer addCompletedHandler:^(id<MTLCommandBuffer> buffer) { LogCommandBufferError(buffer); }];
             [RenderDevice::commandBuffer commit];
             RenderDevice::commandBuffer = nil;
         }
@@ -661,7 +689,7 @@ namespace o2
 
         ReleaseUnusedRetainedBatches(false);
 
-        RenderDevice::commandBuffer = [RenderDevice::commandQueue commandBuffer];
+        RenderDevice::commandBuffer = NewFrameCommandBuffer();
         RenderDevice::commandBuffer.label = @"Threaded";
 
         mVertexBufferOffset = 0;
@@ -976,6 +1004,7 @@ namespace o2
         __block dispatch_semaphore_t semaphore = RenderDevice::frameSemaphore;
         std::atomic<float>* gpuFrameTime = &mGPUFrameTime;
         [RenderDevice::commandBuffer addCompletedHandler:^(id<MTLCommandBuffer> buffer) {
+            LogCommandBufferError(buffer);
             double gpuTime = buffer.GPUEndTime - buffer.GPUStartTime;
             if (gpuTime > 0.0)
                 gpuFrameTime->store((float)gpuTime, std::memory_order_relaxed);
