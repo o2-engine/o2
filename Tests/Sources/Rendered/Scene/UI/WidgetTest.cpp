@@ -101,6 +101,31 @@ TEST(Widget, ChildWidgetMixedWithNonWidgetActor)
     EXPECT_EQ(parent->GetChildWidgets()[0], widgetChild);
 }
 
+// A switched-off widget's subtree is not walked every frame: a long hidden menu cost a fifth of a phone's frame
+TEST(Widget, DisabledSubtreeIsNotUpdated)
+{
+    SceneCleanGuard guard;
+    auto parent = mmake<Widget>(ActorCreateMode::InScene);
+    auto hidden = mmake<Widget>(ActorCreateMode::InScene);
+    auto deep = mmake<Actor>(ActorCreateMode::InScene);
+    auto counter = mmake<TestComponent>();
+    deep->AddComponent(counter);
+    hidden->AddChild(deep);
+    parent->AddChild(hidden);
+
+    TickFrame(0.016f);
+    const int shown = counter->onUpdateCount;
+    EXPECT_GT(shown, 0);
+
+    hidden->SetEnabled(false);
+    TickFrames(3, 0.016f);
+    EXPECT_EQ(counter->onUpdateCount, shown);
+
+    hidden->SetEnabled(true);
+    TickFrame(0.016f);
+    EXPECT_GT(counter->onUpdateCount, shown);
+}
+
 // ===== Layers =====
 
 TEST(Widget, AddLayerAppearsInLayers)

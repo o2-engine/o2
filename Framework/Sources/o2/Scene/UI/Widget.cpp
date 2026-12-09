@@ -259,24 +259,37 @@ namespace o2
         PROFILE_SAMPLE_FUNC();
         PROFILE_INFO(mName);
 
+        // A switched-off subtree is skipped whole: its widgets do nothing in Update anyway
         for (auto& child : mChildren)
-            child->Update(dt);
+        {
+            if (child->mResEnabledInHierarchy)
+                child->Update(dt);
+        }
 
         RectF childrenWorldRect = GetLayoutData().mChildrenWorldRect;
         GetLayoutData().mChildrenWorldRect = GetLayoutData().mWorldBox.ToRect();
 
         for (auto& child : mInternalWidgets)
-            child->Update(dt);
+        {
+            if (child->mResEnabledInHierarchy)
+                child->Update(dt);
+        }
 
         GetLayoutData().mChildrenWorldRect = childrenWorldRect;
 
         for (auto& child : mChildren)
-            child->UpdateChildren(dt);
+        {
+            if (child->mResEnabledInHierarchy)
+                child->UpdateChildren(dt);
+        }
 
         GetLayoutData().mChildrenWorldRect = GetLayoutData().mWorldBox.ToRect();
 
         for (auto& child : mInternalWidgets)
-            child->UpdateChildren(dt);
+        {
+            if (child->mResEnabledInHierarchy)
+                child->UpdateChildren(dt);
+        }
 
         GetLayoutData().mChildrenWorldRect = childrenWorldRect;
     }
