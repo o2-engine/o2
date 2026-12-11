@@ -161,6 +161,36 @@ TEST(NanoProfiler, DisabledProfilerRecordsNothingButStaysBalanced)
     EXPECT_EQ(NanoProfiler::GetFrameSamples()[0].parent, -1);
 }
 
+TEST(NanoProfiler, ScopesOpenWhileRecordingSwitchesStayBalanced)
+{
+    NanoProfilerGuard guard;
+
+    NanoProfiler::SetEnabled(false);
+    NanoProfiler::NextFrame();
+    NanoProfiler::BeginSample("opened while off");
+
+    NanoProfiler::SetEnabled(true);
+    NanoProfiler::NextFrame();
+    NanoProfiler::EndSample();
+    NanoProfiler::BeginSample("opened while on");
+
+    NanoProfiler::SetEnabled(false);
+    NanoProfiler::NextFrame();
+    NanoProfiler::EndSample();
+
+    NanoProfiler::SetEnabled(true);
+    NanoProfiler::NextFrame();
+
+    {
+        NanoProfiler::SampleScope scope("after the switches");
+    }
+
+    NanoProfiler::NextFrame();
+
+    ASSERT_EQ(NanoProfiler::GetFrameSamplesCount(), 1);
+    EXPECT_EQ(NanoProfiler::GetFrameSamples()[0].parent, -1);
+}
+
 TEST(NanoProfiler, ScopesTakenInEditorScopeAreDropped)
 {
     NanoProfilerGuard guard;

@@ -23,7 +23,7 @@ It measures the frame time for updating the internal subsystems. After that, FPS
 
 Then the engine subsystems are updated and rendering starts. After that, input processing runs.
 
-Physics and the fixed scene update are processed with a fixed step (`fixedFPS`): the accumulated frame time is split into iterations with a constant dt.
+Physics and the fixed scene update are processed with a fixed step (`fixedFPS`): the accumulated frame time is split into iterations with a constant dt. The fixed scene update skips actors switched off in the hierarchy together with their children, as the widgets' update does.
 
 To inject code into the update or drawing loop, the `OnUpdate()`, `OnFixedUpdate()` and `OnDraw()` functions can be overridden
 

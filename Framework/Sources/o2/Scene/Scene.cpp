@@ -78,10 +78,16 @@ namespace o2
     void Scene::FixedUpdate(float dt)
     {
         for (auto& actor : mRootActors)
-            actor->FixedUpdate(dt);
+        {
+            if (actor->IsEnabledInHierarchy())
+                actor->FixedUpdate(dt);
+        }
 
         for (auto& actor : mRootActors)
-            actor->FixedUpdateChildren(dt);
+        {
+            if (actor->IsEnabledInHierarchy())
+                actor->FixedUpdateChildren(dt);
+        }
     }
 
     void Scene::UpdateAddedEntities()
