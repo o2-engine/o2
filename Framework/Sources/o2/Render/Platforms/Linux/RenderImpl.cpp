@@ -530,10 +530,24 @@ namespace o2
         }
         glActiveTexture(GL_TEXTURE0);
 
-        if (material->GetBlendMode() == BlendMode::Add)
-            glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        if (material->GetBlendMode() == BlendMode::Opaque)
+            glDisable(GL_BLEND);
         else
-            glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        {
+            glEnable(GL_BLEND);
+            if (material->GetBlendMode() == BlendMode::Add)
+                glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+            else
+                glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        }
+
+        if (material->GetCullMode() == CullMode::None)
+            glDisable(GL_CULL_FACE);
+        else
+        {
+            glEnable(GL_CULL_FACE);
+            glCullFace(material->GetCullMode() == CullMode::Back ? GL_BACK : GL_FRONT);
+        }
 
         GL_CHECK_ERROR();
     }

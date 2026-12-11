@@ -57,6 +57,10 @@ o2Render.SetVertexDataBuffer(nullptr);
 ### Materials and shaders
 Drawing goes through materials `o2::Material`: a shader `o2::Shader` plus a set of uniform parameters (`o2::IShaderParam`). The default material can be overridden on any `IDrawable` via `SetMaterial`. Materials and shaders are stored in the `o2::MaterialAsset` and `o2::ShaderAsset` assets. A material without its own shaders draws with the default ones: a material asset holding only a blend mode (e.g. `BlendMode::Add`) is an additive version of the default material.
 
+A material also sets which faces are not drawn: `SetCullMode(CullMode::Back)` skips the back faces, `Front` the front ones, `None` (the default) draws both. Front faces go counter-clockwise on the screen on every backend, render targets included (Metal draws them flipped by Y and turns the winding back). Culling the back faces of closed meshes saves the GPU their vertex and pixel work - on a phone up to a fifth of a 3D frame - but a mesh with open parts (cards, single planes) loses their reverse side.
+
+The blend mode of a material: `BlendMode::Normal` (the default) mixes by the alpha, `Add` adds the color, `Opaque` writes over the target with the blending off. Opaque geometry - a 3D scene's ground, walls, rocks - should draw `Opaque` even when its shader writes alpha 1: with the blending on a Mali GPU cannot drop the fragments a later opaque one covers (Forward Pixel Kill) and shades all of them.
+
 ### Render pipeline
 A scene frame is assembled by the `o2::RenderPipeline` pipeline from `o2::RenderPass` passes. There is a forward pipeline (3D with depth test, then 2D layers) and a deferred pipeline (G-buffer, lighting from `o2::LightComponent` sources, then 2D; falls back to forward when MRT is not supported). A pass owns its GPU resources (targets, materials): a cloned pipeline copies only the pass settings, so the clone and the source can render in the same frame — the editor Scene window draws a clone of the scene camera pipeline next to the Game window.
 
@@ -91,6 +95,10 @@ Consecutive batches that render into the same attachments share one GPU render p
 
 Because a clear is deferred until the next batch on Metal, a `Clear()` followed by no geometry would leak onto whatever target is bound next. A render target switch (`BindRenderTexture` / `UnbindRenderTexture` / `PopRenderTargets`) therefore materializes the pending clear on the still-current target first — as an immediately opened pass on the single-threaded path, or as a geometry-less clear-only command on the multithreaded one. GL backends clear immediately, so for them this is a no-op.
 
+The GL backends (Android, WebAssembly) set the extra MRT attachments and the draw buffers of a target's frame buffer only when they change. Changing a frame buffer the GPU still draws - even to the same attachments - makes the Mali driver hold `eglSwapBuffers` until the GPU has drawn the frame, so the CPU and the GPU stop overlapping: a scene that comes back to its target after a copy (see-through glass) fell from 60 to 22 fps on a Mali-G68.
+
+The depth of a render target is stored at the end of a pass by default (`Texture::SetDepthKept(false)` drops it to save the bandwidth of a target drawn in one pass a frame). A target bound again in the frame - after a pass into another target - goes on with the depth it had, on every backend, as GL always did: a scene pass can draw the opaque scene, copy its color into another target and come back to draw over it with the depth test (see-through glass bending the copy). A target whose depth is not kept gets its depth cleared at the bind on every backend, as its content is undefined: Metal does not store it, the GL ES / WebGL backends drop it (`glInvalidateFramebuffer`) when another target is bound - without that a Mali GPU writes the whole depth buffer to memory after every pass into the target. `Clear()` clears the depth everywhere.
+
 ### Gizmos, o2::Gizmos
 The `o2Gizmos` singleton draws editor helper wireframe primitives with lines: `DrawLine`,
 `DrawPolyLine`, `DrawCircle`, `DrawRect`, `DrawBox`, `DrawSphere`, `DrawCapsule`, `DrawPoint`. Points
@@ -122,7 +130,7 @@ Inherits from `o2::IRectDrawable`. A sprite is defined by a texture and a region
 
 The sprite has a drawing Mode:
 - Default - default, stretches in all directions
-- Sliced - stretches preserving border proportions, 9-slice
+- Sliced - stretches preserving border proportions, 9-slice; the borders are in image pixels, `sliceScale` sizes them on screen (0.5 for an image made twice as large, so its corners stay sharp and keep their size)
 - Tiled - the texture is repeated when stretched
 - FixedAspect - the sprite's aspect ratio is preserved, fitted into the sprite size
 - FillLeftToRight, FillRightToLeft, FillUpToDown, FillDownToUp - filling the sprite horizontally/vertically

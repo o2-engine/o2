@@ -83,6 +83,15 @@ ENUM_META(o2::BlendMode, o2__BlendMode)
 {
     ENUM_ENTRY(Add);
     ENUM_ENTRY(Normal);
+    ENUM_ENTRY(Opaque);
+}
+END_ENUM_META;
+
+ENUM_META(o2::CullMode, o2__CullMode)
+{
+    ENUM_ENTRY(Back);
+    ENUM_ENTRY(Front);
+    ENUM_ENTRY(None);
 }
 END_ENUM_META;
 

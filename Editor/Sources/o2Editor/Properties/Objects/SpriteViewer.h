@@ -46,6 +46,7 @@ namespace Editor
 
         Ref<Spoiler>                 mSlicedPropertiesSpoiler; // Sliced properties spoiler
         Ref<BorderIProperty>         mSliceBorderProperty;     // Slice border property
+        Ref<FloatProperty>           mSliceScaleProperty;      // Slice scale property
         Ref<ImageSlicesEditorWidget> mSlicesEditor;            // Image slices editor widget
 
         Ref<Spoiler>       mTiledPropertiesSpoiler; // Tiled properties spoiler
@@ -83,6 +84,7 @@ CLASS_FIELDS_META(Editor::SpriteViewer)
     FIELD().PROTECTED().NAME(mFillProperty);
     FIELD().PROTECTED().NAME(mSlicedPropertiesSpoiler);
     FIELD().PROTECTED().NAME(mSliceBorderProperty);
+    FIELD().PROTECTED().NAME(mSliceScaleProperty);
     FIELD().PROTECTED().NAME(mSlicesEditor);
     FIELD().PROTECTED().NAME(mTiledPropertiesSpoiler);
     FIELD().PROTECTED().NAME(mTileScaleProperty);

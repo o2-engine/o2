@@ -30,6 +30,7 @@ namespace o2
         PROPERTY(float, fill, SetFill, GetFill);                                       // Sprite fill property @SCRIPTABLE
         PROPERTY(float, tileScale, SetTileScale, GetTileScale);                        // Sprite tile scale property, 1.0f is default @SCRIPTABLE
         PROPERTY(BorderI, sliceBorder, SetSliceBorder, GetSliceBorder);                // Slice border property @SCRIPTABLE
+        PROPERTY(float, sliceScale, SetSliceScale, GetSliceScale);                     // Scale of the sliced corners, 0.5 for an image drawn twice as large @SCRIPTABLE
 
     public:
         // Default constructor
@@ -156,6 +157,12 @@ namespace o2
         // Returns sprite slice border
         BorderI GetSliceBorder() const;
 
+        // Sets the scale the slice borders are drawn with: 0.5 keeps the corners of a twice larger image at their size
+        void SetSliceScale(float scale);
+
+        // Returns the scale of the slice borders
+        float GetSliceScale() const;
+
         // Sets asset @SCRIPTABLE
         void SetImageAsset(const AssetRef<ImageAsset>& asset);
 
@@ -202,6 +209,7 @@ namespace o2
 		BorderI    mSlices;                     // Slice borders @SERIALIZABLE
 		float      mFill = 1.0f;                // Sprite fillness @SERIALIZABLE
 		float      mTileScale = 1.0f;           // Scale of tiles in tiled mode. 1.0f is default and equals to default image size @SERIALIZABLE
+		float      mSliceScale = 1.0f;          // Scale of the slice borders in sliced mode @SERIALIZABLE
         
         Mesh mMesh; // Drawing mesh
 
@@ -280,6 +288,7 @@ CLASS_FIELDS_META(o2::Sprite)
     FIELD().PUBLIC().SCRIPTABLE_ATTRIBUTE().NAME(fill);
     FIELD().PUBLIC().SCRIPTABLE_ATTRIBUTE().NAME(tileScale);
     FIELD().PUBLIC().SCRIPTABLE_ATTRIBUTE().NAME(sliceBorder);
+    FIELD().PUBLIC().SCRIPTABLE_ATTRIBUTE().NAME(sliceScale);
     FIELD().PROTECTED().NAME(mCornersColors);
     FIELD().PROTECTED().NAME(mTextureSrcRect);
     FIELD().PROTECTED().SERIALIZABLE_ATTRIBUTE().NAME(mImageAsset);
@@ -287,6 +296,7 @@ CLASS_FIELDS_META(o2::Sprite)
     FIELD().PROTECTED().SERIALIZABLE_ATTRIBUTE().NAME(mSlices);
     FIELD().PROTECTED().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(mFill);
     FIELD().PROTECTED().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(mTileScale);
+    FIELD().PROTECTED().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(mSliceScale);
     FIELD().PROTECTED().NAME(mMesh);
 }
 END_META;
@@ -330,6 +340,8 @@ CLASS_METHODS_META(o2::Sprite)
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(SpriteMode, GetMode);
     FUNCTION().PUBLIC().SIGNATURE(void, SetSliceBorder, const BorderI&);
     FUNCTION().PUBLIC().SIGNATURE(BorderI, GetSliceBorder);
+    FUNCTION().PUBLIC().SIGNATURE(void, SetSliceScale, float);
+    FUNCTION().PUBLIC().SIGNATURE(float, GetSliceScale);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, SetImageAsset, const AssetRef<ImageAsset>&);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(AssetRef<ImageAsset>, GetImageAsset);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(const String&, GetImageName);

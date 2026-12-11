@@ -30,6 +30,8 @@ namespace o2
 
         bool mRenderTargetAttachmentsDirty = false; // Current FBO needs MRT attachments and draw buffers sync
 
+        TextureRef mBoundRenderTarget; // Target whose frame buffer is bound, null for the screen
+
         float mCurrentMvp[16]; // Cached MVP matrix for material rebinding
 
         const static int mBuffersPoolsSize = 3;       // Count of buffers in pools

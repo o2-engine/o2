@@ -21,9 +21,70 @@
 #include "o2/Utils/Math/Geometry.h"
 #include "o2/Utils/Math/Interpolation.h"
 
+#include <EGL/egl.h>
+#include <cstring>
+
 namespace o2
 {
     static RetainedBatchesGL gRetainedBatches;
+
+    // GPU time by the render passes: a timer query (GL_EXT_disjoint_timer_query) per pass, read when the frame's
+    // queries come round again a few frames later
+    namespace GpuTimer
+    {
+        typedef void (GL_APIENTRY* PFNGENQUERIES)(GLsizei n, GLuint* ids);
+        typedef void (GL_APIENTRY* PFNBEGINQUERY)(GLenum target, GLuint id);
+        typedef void (GL_APIENTRY* PFNENDQUERY)(GLenum target);
+        typedef void (GL_APIENTRY* PFNGETQUERYUIV)(GLuint id, GLenum name, GLuint* value);
+        typedef void (GL_APIENTRY* PFNGETQUERYUI64V)(GLuint id, GLenum name, uint64_t* value);
+
+        const GLenum timeElapsed = 0x88BF, queryResult = 0x8866, queryResultAvailable = 0x8867, gpuDisjoint = 0x8FBB;
+        const int    framesCount = 4, maxQueries = 24;
+
+        struct Frame
+        {
+            GLuint      queries[maxQueries] = {};
+            const char* names[maxQueries] = {};
+            int         count = 0;
+        };
+
+        PFNGENQUERIES    genQueries = nullptr;
+        PFNBEGINQUERY    beginQuery = nullptr;
+        PFNENDQUERY      endQuery = nullptr;
+        PFNGETQUERYUIV   getQueryUiv = nullptr;
+        PFNGETQUERYUI64V getQueryUi64v = nullptr;
+
+        Frame frames[framesCount];
+        int   current = 0;
+        bool  open = false;
+        bool  frameStarted = false;
+
+        bool Available()
+        {
+            static int available = -1;
+            if (available >= 0)
+                return available == 1;
+
+            const char* extensions = (const char*)glGetString(GL_EXTENSIONS);
+            available = 0;
+            if (!extensions || !strstr(extensions, "GL_EXT_disjoint_timer_query"))
+                return false;
+
+            genQueries = (PFNGENQUERIES)eglGetProcAddress("glGenQueriesEXT");
+            beginQuery = (PFNBEGINQUERY)eglGetProcAddress("glBeginQueryEXT");
+            endQuery = (PFNENDQUERY)eglGetProcAddress("glEndQueryEXT");
+            getQueryUiv = (PFNGETQUERYUIV)eglGetProcAddress("glGetQueryObjectuivEXT");
+            getQueryUi64v = (PFNGETQUERYUI64V)eglGetProcAddress("glGetQueryObjectui64vEXT");
+            if (!genQueries || !beginQuery || !endQuery || !getQueryUiv || !getQueryUi64v)
+                return false;
+
+            for (auto& frame : frames)
+                genQueries(maxQueries, frame.queries);
+
+            available = 1;
+            return true;
+        }
+    }
 
     void Render::InitializePlatform()
     {
@@ -195,6 +256,71 @@ namespace o2
     {
         gRetainedBatches.ReleaseUnused(false);
         PlatformBindNextPoolBuffers();
+
+        if (!mGPUPassTiming || !GpuTimer::Available())
+            return;
+
+        auto& frame = GpuTimer::frames[GpuTimer::current];
+        if (frame.count > 0)
+        {
+            GLuint available = 0;
+            GpuTimer::getQueryUiv(frame.queries[frame.count - 1], GpuTimer::queryResultAvailable, &available);
+            GLint disjoint = 0;
+            glGetIntegerv(GpuTimer::gpuDisjoint, &disjoint);
+            if (available && !disjoint)
+            {
+                float total = 0.0f;
+                mGPUPassCount = 0;
+                for (int i = 0; i < frame.count; i++)
+                {
+                    uint64_t nanoseconds = 0;
+                    GpuTimer::getQueryUi64v(frame.queries[i], GpuTimer::queryResult, &nanoseconds);
+                    float seconds = (float)((double)nanoseconds*1e-9);
+                    total += seconds;
+
+                    int pass = 0;
+                    while (pass < mGPUPassCount && mGPUPassNames[pass] != frame.names[i])
+                        pass++;
+
+                    if (pass == mGPUPassCount)
+                    {
+                        if (mGPUPassCount == mMaxGPUPasses)
+                            continue;
+
+                        mGPUPassNames[mGPUPassCount] = frame.names[i];
+                        mGPUPassTimes[mGPUPassCount++] = 0.0f;
+                    }
+
+                    mGPUPassTimes[pass] += seconds;
+                }
+
+                mGPUFrameTime.store(total, std::memory_order_relaxed);
+            }
+        }
+
+        frame.count = 0;
+        GpuTimer::frameStarted = true;
+        PlatformTimePass(mPassLabel);
+    }
+
+    void Render::PlatformTimePass(const char* label)
+    {
+        if (!GpuTimer::frameStarted)
+            return;
+
+        if (GpuTimer::open)
+        {
+            GpuTimer::endQuery(GpuTimer::timeElapsed);
+            GpuTimer::open = false;
+        }
+
+        auto& frame = GpuTimer::frames[GpuTimer::current];
+        if (frame.count == GpuTimer::maxQueries)
+            return;
+
+        GpuTimer::beginQuery(GpuTimer::timeElapsed, frame.queries[frame.count]);
+        frame.names[frame.count++] = label ? label : "other";
+        GpuTimer::open = true;
     }
 
     bool Render::PlatformHasRetainedBatch(UInt64 dataId) const
@@ -304,6 +430,16 @@ namespace o2
 
     void Render::PlatformEnd()
     {
+        if (GpuTimer::frameStarted)
+        {
+            if (GpuTimer::open)
+                GpuTimer::endQuery(GpuTimer::timeElapsed);
+
+            GpuTimer::open = false;
+            GpuTimer::frameStarted = false;
+            GpuTimer::current = (GpuTimer::current + 1)%GpuTimer::framesCount;
+        }
+
         GL_CHECK_ERROR();
         // Presentation is handled by GLSurfaceView (eglSwapBuffers).
     }
@@ -381,6 +517,7 @@ namespace o2
         else
             glDisable(GL_DEPTH_TEST);
 
+
         // Depth mask also gates depth clears, keep it enabled while the test is off
         glDepthMask(enabled && !writeEnabled ? GL_FALSE : GL_TRUE);
 
@@ -400,15 +537,27 @@ namespace o2
             return;
 
         static const int maxExtraAttachments = 3;
+        TextureBase& target = *mCurrentRenderTarget;
+        bool known = target.mAttachmentsEpoch == TextureBase::TexturesDeletedEpoch();
+        target.mAttachmentsEpoch = TextureBase::TexturesDeletedEpoch();
+
         int extraCount = Math::Min(mExtraRenderTargets.Count(), maxExtraAttachments);
         for (int i = 0; i < maxExtraAttachments; i++)
         {
             GLuint handle = i < extraCount ? mExtraRenderTargets[i]->mHandle : 0;
+            if (known && target.mAttachedTargets[i] == handle)
+                continue;
+
             glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1 + i, GL_TEXTURE_2D, handle, 0);
+            target.mAttachedTargets[i] = handle;
         }
+
+        if (target.mDrawBuffersCount == 1 + extraCount)
+            return;
 
         static const GLenum drawBuffers[4] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1,
                                                GL_COLOR_ATTACHMENT2, GL_COLOR_ATTACHMENT3 };
+        target.mDrawBuffersCount = 1 + extraCount;
         GLES3::glDrawBuffers(1 + extraCount, drawBuffers);
         GL_CHECK_ERROR();
     }
@@ -437,10 +586,31 @@ namespace o2
 
     void Render::PlatformBindRenderTarget(const TextureRef& renderTarget)
     {
+        // A tiled GPU stores every attachment of the target it leaves unless told which it does not need
+        if (mBoundRenderTarget && mBoundRenderTarget != renderTarget && !mBoundRenderTarget->IsDepthKept() && GLES3::glInvalidateFramebuffer)
+        {
+            const GLenum depth = GL_DEPTH_ATTACHMENT;
+            GLES3::glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, &depth);
+        }
+
         if (renderTarget)
             glBindFramebuffer(GL_FRAMEBUFFER, renderTarget->mFrameBuffer);
         else
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+        // Its depth was dropped when it was left: cleared as on Metal, not left undefined
+        if (renderTarget && renderTarget != mBoundRenderTarget && !renderTarget->IsDepthKept())
+        {
+            GLboolean scissor = glIsEnabled(GL_SCISSOR_TEST);
+            glDisable(GL_SCISSOR_TEST);
+            glDepthMask(GL_TRUE);
+            glClear(GL_DEPTH_BUFFER_BIT);
+            glDepthMask(mDepthTestEnabled && !mDepthWriteEnabled ? GL_FALSE : GL_TRUE);
+            if (scissor)
+                glEnable(GL_SCISSOR_TEST);
+        }
+
+        mBoundRenderTarget = renderTarget;
 
         // Extra targets are assigned after this call, sync attachments lazily at the next clear or draw
         mRenderTargetAttachmentsDirty = renderTarget != nullptr;
@@ -505,10 +675,24 @@ namespace o2
         }
         glActiveTexture(GL_TEXTURE0);
 
-        if (material->GetBlendMode() == BlendMode::Add)
-            glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        if (material->GetBlendMode() == BlendMode::Opaque)
+            glDisable(GL_BLEND);
         else
-            glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        {
+            glEnable(GL_BLEND);
+            if (material->GetBlendMode() == BlendMode::Add)
+                glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+            else
+                glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        }
+
+        if (material->GetCullMode() == CullMode::None)
+            glDisable(GL_CULL_FACE);
+        else
+        {
+            glEnable(GL_CULL_FACE);
+            glCullFace(material->GetCullMode() == CullMode::Back ? GL_BACK : GL_FRONT);
+        }
 
         GL_CHECK_ERROR();
     }

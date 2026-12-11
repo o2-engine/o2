@@ -12,17 +12,20 @@ namespace o2::GLES3
 {
     bool available = false;
     PFNGLDRAWBUFFERS glDrawBuffers = nullptr;
+    PFNGLINVALIDATEFRAMEBUFFER glInvalidateFramebuffer = nullptr;
 
     void Initialize()
     {
         available = false;
         glDrawBuffers = nullptr;
+        glInvalidateFramebuffer = nullptr;
 
         const char* version = (const char*)glGetString(GL_VERSION);
         if (!version || strstr(version, "OpenGL ES 3.") == nullptr)
             return;
 
         glDrawBuffers = (PFNGLDRAWBUFFERS)eglGetProcAddress("glDrawBuffers");
+        glInvalidateFramebuffer = (PFNGLINVALIDATEFRAMEBUFFER)eglGetProcAddress("glInvalidateFramebuffer");
         available = glDrawBuffers != nullptr;
     }
 }

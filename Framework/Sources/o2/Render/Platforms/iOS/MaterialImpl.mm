@@ -28,7 +28,7 @@ namespace o2
 
         void SetupBlendState(MTLRenderPipelineColorAttachmentDescriptor* attachment, BlendMode blendMode)
         {
-            attachment.blendingEnabled = YES;
+            attachment.blendingEnabled = blendMode == BlendMode::Opaque ? NO : YES;
             attachment.rgbBlendOperation = MTLBlendOperationAdd;
             attachment.alphaBlendOperation = MTLBlendOperationAdd;
             attachment.sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;

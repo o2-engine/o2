@@ -127,6 +127,13 @@ namespace o2
     // Keeps an overflow-allocated frame buffer alive until its frame leaves the GPU, passing
     // ownership to the retired list. The permanent ring buffers are owned by the device
     // arrays and are skipped: retaining them again here leaked every overflow frame
+    // The front faces go counter-clockwise; the render targets are drawn flipped by Y, which turns them the other way
+    static void SetCulling(id<MTLRenderCommandEncoder> encoder, CullMode mode, bool toTarget)
+    {
+        [encoder setCullMode:mode == CullMode::Back ? MTLCullModeBack : mode == CullMode::Front ? MTLCullModeFront : MTLCullModeNone];
+        [encoder setFrontFacingWinding:toTarget ? MTLWindingClockwise : MTLWindingCounterClockwise];
+    }
+
     static void RetireOverflowBuffer(id<MTLBuffer> buffer, id<MTLBuffer> permanent, int frameIndex)
     {
         if (!buffer || buffer == permanent)
@@ -517,6 +524,7 @@ namespace o2
             if (mDepthTestEnabled)
                 depthState = mDepthWriteEnabled ? RenderDevice::depthStateEnabled : RenderDevice::depthStateEnabledNoWrite;
             [renderEncoder setDepthStencilState:depthState];
+            SetCulling(renderEncoder, mCurrentMaterial->GetCullMode(), mCurrentRenderTarget ? true : false);
 
             if (persistentVertices)
                 [renderEncoder setVertexBuffer:persistentVertices offset:0 atIndex:0];
@@ -882,6 +890,7 @@ namespace o2
             if (command.depthTestEnabled)
                 depthState = command.depthWriteEnabled ? RenderDevice::depthStateEnabled : RenderDevice::depthStateEnabledNoWrite;
             [renderEncoder setDepthStencilState:depthState];
+            SetCulling(renderEncoder, material->GetCullMode(), command.renderTarget ? true : false);
 
             if (retainedVertexBuffer)
                 [renderEncoder setVertexBuffer:retainedVertexBuffer offset:0 atIndex:0];
@@ -1081,7 +1090,8 @@ namespace o2
 
     void Render::PlatformBindRenderTarget(const TextureRef& renderTarget)
     {
-        if (renderTarget)
+        // A target whose depth is stored goes on with it, as on GL; Clear() clears it
+        if (renderTarget && !renderTarget->IsDepthKept())
             mNeedDepthClear = true;
     }
 

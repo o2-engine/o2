@@ -78,6 +78,13 @@ their own, so the coroutine's own time stays near zero. Where the platform tells
 time of the frame, `Render::GetGPUFrameTime()`, smoothed; the GPU command encoders are labeled with the pipeline pass
 that recorded them (`Render::SetPassLabel`), so a GPU capture shows the time of every pass.
 
+On Android the GPU time is measured with `GL_EXT_disjoint_timer_query` once `Render::SetGPUPassTiming(true)` is on (off
+by default: on Mali the queries make the frame slower - on a Mali-G68 a frame that fit in 60 fps dropped to 50-55 fps at
+the same GPU clock - so measure fps with them off and use them only to split the time by passes): every label set by `SetPassLabel` starts a query, and a few frames later
+`GetGPUFrameTime()` gives the frame and `GetGPUPassTimes(names, seconds, max)` the times by label (returns their
+count). On Mali the queries inside one GPU render pass each measure the whole pass, so labels split the time only by
+render passes - by render targets, not by draws.
+
 ### Editor scope
 Scopes taken while inside an [editor scope](/Docs/en/Editor/editor.md) are dropped. In the editor that
 leaves exactly the game work — `EditorApplication::UpdateScene` and the Game window rendering both

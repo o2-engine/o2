@@ -87,7 +87,7 @@ namespace o2
     Sprite::Sprite(const Sprite& other):
         mImageAsset(other.mImageAsset), mTextureSrcRect(other.mTextureSrcRect), IRectDrawable(other), 
         mMesh(other.mMesh), mMode(other.mMode), mFill(other.mFill), mSlices(other.mSlices),
-        mMeshBuildFunc(other.mMeshBuildFunc), mTileScale(other.mTileScale)
+        mMeshBuildFunc(other.mMeshBuildFunc), mTileScale(other.mTileScale), mSliceScale(other.mSliceScale)
     {
         for (int i = 0; i < 4; i++)
             mCornersColors[i] = other.mCornersColors[i];
@@ -112,6 +112,7 @@ namespace o2
         mFill           = other.mFill;
         mSlices         = other.mSlices;
         mTileScale      = other.mTileScale;
+        mSliceScale     = other.mSliceScale;
         mMeshBuildFunc  = other.mMeshBuildFunc;
 
         IRectDrawable::operator=(other);
@@ -302,13 +303,29 @@ namespace o2
         return mSlices;
     }
 
+    void Sprite::SetSliceScale(float scale)
+    {
+        scale = Math::Abs(scale);
+        if (Math::Equals(scale, mSliceScale))
+            return;
+
+        mSliceScale = scale;
+        UpdateMesh();
+    }
+
+    float Sprite::GetSliceScale() const
+    {
+        return mSliceScale;
+    }
+
     bool Sprite::operator==(const Sprite& other) const
     {
         return IRectDrawable::operator==(other) && mTextureSrcRect == other.mTextureSrcRect && 
             mCornersColors[0] == other.mCornersColors[0] && mCornersColors[1] == other.mCornersColors[1] &&
             mCornersColors[2] == other.mCornersColors[2] && mCornersColors[3] == other.mCornersColors[3] &&
             mImageAsset == other.mImageAsset && mMode == other.mMode && mSlices == other.mSlices &&
-            Math::Equals(mTileScale, other.mTileScale) && Math::Equals(mFill, other.mFill);
+            Math::Equals(mTileScale, other.mTileScale) && Math::Equals(mSliceScale, other.mSliceScale) &&
+            Math::Equals(mFill, other.mFill);
     }
 
     bool Sprite::operator!=(const Sprite& other) const
@@ -528,7 +545,7 @@ namespace o2
         Vec2F o = transform.origin;
 
         // a scaled sprite magnifies its corners too; its size alone stretches the middle
-        Vec2F sliceScale(Math::Max(Math::Abs(mScale.x), FLT_EPSILON), Math::Max(Math::Abs(mScale.y), FLT_EPSILON));
+        Vec2F sliceScale(Math::Max(Math::Abs(mScale.x)*mSliceScale, FLT_EPSILON), Math::Max(Math::Abs(mScale.y)*mSliceScale, FLT_EPSILON));
         float left = mSlices.left*sliceScale.x, right = mSlices.right*sliceScale.x;
         float bottom = mSlices.bottom*sliceScale.y, top = mSlices.top*sliceScale.y;
 

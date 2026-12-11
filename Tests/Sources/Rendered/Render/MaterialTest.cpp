@@ -306,3 +306,18 @@ TEST(Material, WithoutShadersBuildsWithTheDefaultOnes)
     EXPECT_EQ(material->GetFragmentShader(), o2Render.GetDefaultMaterial()->GetFragmentShader());
     EXPECT_EQ(material->GetBlendMode(), BlendMode::Add);
 }
+
+TEST(Material, CullModeSplitsBatchesAndCopies)
+{
+    Material a;
+    Material b;
+    EXPECT_EQ(a.GetCullMode(), CullMode::None);
+    EXPECT_EQ(a.GetHash(), b.GetHash());
+
+    b.SetCullMode(CullMode::Back);
+    EXPECT_NE(a.GetHash(), b.GetHash());
+
+    Material copy(b);
+    EXPECT_EQ(copy.GetCullMode(), CullMode::Back);
+    EXPECT_EQ(copy.GetHash(), b.GetHash());
+}

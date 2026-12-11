@@ -187,6 +187,13 @@ namespace o2
 		// Returns the time the GPU spent on the last completed frame, seconds; 0 where the platform doesn't tell
 		float GetGPUFrameTime() const;
 
+		// Sets whether the GPU time of the frames is measured by the render passes (Android timer queries)
+		void SetGPUPassTiming(bool enabled);
+
+		// Returns the GPU time of the last measured frame by its render passes, up to max names (the pass labels) and
+		// seconds; 0 where the platform doesn't measure them
+		int GetGPUPassTimes(const char** names, float* seconds, int max) const;
+
 		// Sets whether the depth of the passes into the back buffer is kept after every pass (see
 		// Texture::SetDepthKept): false when no pass of the frame draws into the screen with depth after another one
 		void SetBackBufferDepthKept(bool kept);
@@ -592,6 +599,11 @@ namespace o2
 		const char*         mPassLabel = nullptr;         // Name of the render pass being drawn, labels the GPU encoders
 		bool                mBackBufferDepthKept = true;  // The depth of a pass into the screen is stored at its end
 		std::atomic<float>  mGPUFrameTime{ 0.0f };        // GPU time of the last completed frame, seconds, set when the GPU finishes it
+		bool                mGPUPassTiming = false;       // The GPU time is measured by the render passes
+		static const int    mMaxGPUPasses = 16;           // The most render passes measured in a frame
+		const char*         mGPUPassNames[mMaxGPUPasses] = {}; // The passes of the last measured frame
+		float               mGPUPassTimes[mMaxGPUPasses] = {}; // Their GPU times, seconds
+		int                 mGPUPassCount = 0;            // Count of the measured passes
 		RenderThread        mRenderThread;                // Dedicated GPU submission thread (used when multithreaded)
 		RenderCommandBuffer mCommandBuffer;               // Draw commands recorded for the current frame
 
@@ -742,6 +754,9 @@ namespace o2
 
 		// Platform: closes the render pass the drawn batches share, if one is open
 		void PlatformEndPass();
+
+		// Platform: starts the GPU time of the render pass with the label (Android timer queries)
+		void PlatformTimePass(const char* label);
 
 		// Checks vertex buffer for texture coordinate flip by texture format
 		void CheckVertexBufferTexCoordFlipByTextureFormat();

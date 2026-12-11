@@ -1636,6 +1636,9 @@ namespace o2
 	void Render::SetPassLabel(const char* label)
 	{
 		mPassLabel = label;
+#if defined(PLATFORM_ANDROID)
+		PlatformTimePass(label);
+#endif
 	}
 
 	const char* Render::GetPassLabel() const
@@ -1646,6 +1649,23 @@ namespace o2
 	float Render::GetGPUFrameTime() const
 	{
 		return mGPUFrameTime.load(std::memory_order_relaxed);
+	}
+
+	void Render::SetGPUPassTiming(bool enabled)
+	{
+		mGPUPassTiming = enabled;
+	}
+
+	int Render::GetGPUPassTimes(const char** names, float* seconds, int max) const
+	{
+		int count = Math::Min(mGPUPassCount, max);
+		for (int i = 0; i < count; i++)
+		{
+			names[i] = mGPUPassNames[i];
+			seconds[i] = mGPUPassTimes[i];
+		}
+
+		return count;
 	}
 
 	void Render::SetBackBufferDepthKept(bool kept)

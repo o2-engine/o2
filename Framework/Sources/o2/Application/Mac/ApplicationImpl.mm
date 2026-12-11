@@ -10,6 +10,20 @@
 #include "o2/Utils/Debug/Log/LogStream.h"
 #include "o2/Utils/FileSystem/FileSystem.h"
 
+// The invisible window of a recording is never kept inside the screen: its frames may be bigger than the display
+@interface O2Window : NSWindow
+@end
+
+@implementation O2Window
+- (NSRect)constrainFrameRect:(NSRect)frameRect toScreen:(NSScreen*)screen
+{
+    if (getenv("O2_INVISIBLE_WINDOW"))
+        return frameRect;
+
+    return [super constrainFrameRect:frameRect toScreen:screen];
+}
+@end
+
 namespace o2
 {
     static bool gRunLoopZoneOpened = false;
@@ -61,7 +75,7 @@ namespace o2
 
         {
             PROFILE_SAMPLE("Create window");
-            ApplicationPlatformWrapper::window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 960, 640)
+            ApplicationPlatformWrapper::window = [[O2Window alloc] initWithContentRect:NSMakeRect(0, 0, 960, 640)
                                                                              styleMask:NSWindowStyleMaskClosable|NSWindowStyleMaskTitled|NSWindowStyleMaskResizable
                                                                                backing:NSBackingStoreBuffered defer:NO];
 

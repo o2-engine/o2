@@ -22,7 +22,7 @@ Asset subtypes inherit from the base `o2::Asset`:
 - SceneAsset: scene
 - AnimationAsset: animation clip
 - AnimationStateGraphAsset: animation state graph
-- AtlasAsset: atlas
+- AtlasAsset: atlas. The build packs the images whose meta has its `atlasId` into pages (meta: `maxSize`, `border`, `compression`, `imagesScale`); the `border` pixels around an image repeat its edge pixels, so filtering at the edges never takes the neighbours. A sprite in `Tiled` mode needs an image of its own, not in an atlas: its tiles sample past their edges
 - ImageAsset: image, references an atlas
 - VectorImageAsset: vector image, an `.svg` file drawn as triangles by `o2::VectorSprite`
 - BinaryAsset: binary file

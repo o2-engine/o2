@@ -78,6 +78,13 @@ var dictionary = o2.Profile("Game: dictionary", function() { return LoadDictiona
 `Render::GetGPUFrameTime()`; энкодеры GPU подписаны проходом пайплайна, который их записал (`Render::SetPassLabel`),
 поэтому GPU-захват показывает время каждого прохода.
 
+На Android время GPU меряется через `GL_EXT_disjoint_timer_query`, когда включён `Render::SetGPUPassTiming(true)`
+(по умолчанию выключен: на Mali запросы замедляют кадр - на Mali-G68 кадр, укладывавшийся в 60 fps, падал до 50-55 fps
+на той же частоте GPU, - поэтому fps меряют без них, а включают только чтобы разложить время по проходам): каждая метка `SetPassLabel` начинает запрос, и через несколько кадров
+`GetGPUFrameTime()` даёт время кадра, а `GetGPUPassTimes(names, seconds, max)` - время по меткам (возвращает их число).
+На Mali запросы внутри одного прохода рендера GPU меряют каждый весь проход, так что метки делят время только по
+проходам рендера - по целям рендера, а не по отрисовкам.
+
 ### Область редактора
 Области, взятые внутри [editor scope](/Docs/ru/Editor/editor.md), отбрасываются. В редакторе так
 остаётся ровно игровая работа — и `EditorApplication::UpdateScene`, и отрисовка окна Game выходят из

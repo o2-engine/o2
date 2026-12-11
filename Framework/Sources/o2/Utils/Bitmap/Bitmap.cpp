@@ -205,6 +205,36 @@ namespace o2
         }
     }
 
+    void Bitmap::CopyImageExtruded(const Bitmap& img, const Vec2I& position, int border)
+    {
+        CopyImage(img, position);
+        Vec2I size = img.mSize;
+        if (mFormat != img.mFormat || border <= 0 || size.x <= 0 || size.y <= 0)
+            return;
+
+        for (int i = 1; i <= border; i++)
+        {
+            CopyImage(img, Vec2I(position.x - i, position.y), RectI(0, size.y, 1, 0));
+            CopyImage(img, Vec2I(position.x + size.x - 1 + i, position.y), RectI(size.x - 1, size.y, size.x, 0));
+        }
+
+        // The rows below and above repeat the edge rows already widened by the side columns
+        if (position.y < 0 || position.y + size.y > mSize.y)
+            return;
+
+        int left = Math::Max(0, position.x - border), right = Math::Min(mSize.x, position.x + size.x + border);
+        if (left >= right)
+            return;
+
+        RectI bottomRow(left, position.y + 1, right, position.y);
+        RectI topRow(left, position.y + size.y, right, position.y + size.y - 1);
+        for (int i = 1; i <= border; i++)
+        {
+            CopyImage(*this, Vec2I(left, position.y - i), bottomRow);
+            CopyImage(*this, Vec2I(left, position.y + size.y - 1 + i), topRow);
+        }
+    }
+
     void Bitmap::BlendImage(const Bitmap& img, const Vec2I& position /*= Vec2I()*/, const RectI& imgSrc /*= RectI()*/)
     {
         if (mFormat != img.mFormat)

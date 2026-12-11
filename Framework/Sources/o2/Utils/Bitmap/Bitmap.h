@@ -77,6 +77,10 @@ namespace o2
         // Copy image to position
         void CopyImage(const Bitmap& img, const Vec2I& position = Vec2I(), const RectI& imgSrc = RectI());
 
+        // Copies image to position and repeats its edge pixels over border pixels around it: filtered samples at the
+        // edges of a packed image get its own colors instead of the neighbours' or empty space
+        void CopyImageExtruded(const Bitmap& img, const Vec2I& position, int border);
+
         // Blends images by alpha
         void BlendImage(const Bitmap& img, const Vec2I& position = Vec2I(), const RectI& imgSrc = RectI());
 

@@ -103,8 +103,12 @@ namespace o2
         if (mDepthRenderBuffer)
             glDeleteRenderbuffers(1, &mDepthRenderBuffer);
 
+        // A frame buffer still names a deleted texture until detached, and a new texture can get its name
         if (mHandle)
+        {
             glDeleteTextures(1, &mHandle);
+            TexturesDeletedEpoch()++;
+        }
     }
 
     void Texture::PlatformUploadData(const Vec2I& size, Byte* data, TextureFormat format)
