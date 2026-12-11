@@ -185,8 +185,26 @@ namespace o2
 
     float Quat::AngleTo(const Quat& other) const
     {
-        Quat relative = Inverted()*other;
-        return 2.0f*Math::Atan2F(Vec3F(relative.x, relative.y, relative.z).Length(), Math::Abs(relative.w));
+        // Not through the relative rotation: its products fused into FMA (arm64) leave ~1e-8 between q and -q
+        double a[4] = { x, y, z, w };
+        double b[4] = { other.x, other.y, other.z, other.w };
+        double aLength = Math::Sqrt(a[0]*a[0] + a[1]*a[1] + a[2]*a[2] + a[3]*a[3]);
+        double bLength = Math::Sqrt(b[0]*b[0] + b[1]*b[1] + b[2]*b[2] + b[3]*b[3]);
+        if (aLength == 0.0 || bLength == 0.0)
+            return 0.0f;
+
+        double dot = a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3];
+        double bSign = dot < 0.0 ? -1.0 : 1.0;
+
+        double sqrDifference = 0.0, sqrSum = 0.0;
+        for (int i = 0; i < 4; i++)
+        {
+            double ai = a[i]/aLength, bi = (bSign*b[i])/bLength;
+            sqrDifference += (ai - bi)*(ai - bi);
+            sqrSum += (ai + bi)*(ai + bi);
+        }
+
+        return (float)(4.0*atan2(Math::Sqrt(sqrDifference), Math::Sqrt(sqrSum)));
     }
 
     Vec3F Quat::GetXAxis() const
