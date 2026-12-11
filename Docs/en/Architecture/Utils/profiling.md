@@ -59,7 +59,8 @@ costs no allocation and no copy. Times are nanoseconds from the frame start.
 - **NextFrame()** — publishes the recorded scopes and starts a new frame. Scopes still open at the
   boundary are closed at it.
 - **SetEnabled(enabled)** / **IsEnabled()** — recording is switched with the panel's visibility and
-  takes effect from the next frame.
+  takes effect from the next frame. While it is off, a profiling scope only reads one global flag and
+  never reaches the thread-local storage (a function call on Android), so the scopes cost next to nothing.
 - **BindThread()** / **UnbindThread()** — only the bound thread records. On every other thread a
   profiling scope is a single null check, so worker threads can keep their macros without racing on
   the profiler state.

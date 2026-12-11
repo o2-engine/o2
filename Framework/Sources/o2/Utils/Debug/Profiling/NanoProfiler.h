@@ -5,6 +5,8 @@
 #include "o2/Utils/Editor/EditorScope.h"
 #include "o2/Utils/Types/CommonTypes.h"
 
+#include <atomic>
+
 #ifdef TRACY_ENABLE
 #include "tracy/Tracy.hpp"
 #endif
@@ -177,6 +179,10 @@ namespace o2
 
         static bool mEnabled; // Recording enabled, latched into Storage::recording once per frame
 
+        // The bound thread records this frame. Checked before the thread storage: reaching a thread_local costs a
+        // function call on Android, and a scope while nothing records must stay near free
+        static std::atomic<bool> mFrameRecording;
+
     private:
         // Returns the monotonic clock in nanoseconds. Goes straight to the platform clock: it is read
         // twice per profiled scope, and the std::chrono wrappers around it are not free in debug builds
@@ -185,6 +191,9 @@ namespace o2
 
     inline int NanoProfiler::BeginSample(const char* name)
     {
+        if (!mFrameRecording.load(std::memory_order_relaxed))
+            return -1;
+
         Storage* storage = mThreadStorage;
         if (!storage)
             return -1;
@@ -217,6 +226,9 @@ namespace o2
 
     inline void NanoProfiler::EndSample()
     {
+        if (!mFrameRecording.load(std::memory_order_relaxed))
+            return;
+
         Storage* storage = mThreadStorage;
         if (!storage || storage->depth <= 0)
             return;

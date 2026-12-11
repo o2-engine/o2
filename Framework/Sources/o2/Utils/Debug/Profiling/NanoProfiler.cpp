@@ -78,6 +78,7 @@ namespace o2
     NanoProfiler::Storage* NanoProfiler::mStorage = nullptr;
     thread_local NanoProfiler::Storage* NanoProfiler::mThreadStorage = nullptr;
     bool NanoProfiler::mEnabled = false;
+    std::atomic<bool> NanoProfiler::mFrameRecording(false);
 
     const char* const NanoProfiler::otherSampleName = "Other";
 
@@ -153,10 +154,12 @@ namespace o2
 
         mThreadStorage = mStorage;
         mThreadStorage->recording = mEnabled;
+        mFrameRecording = mEnabled;
     }
 
     void NanoProfiler::UnbindThread()
     {
+        mFrameRecording = false;
         mThreadStorage = nullptr;
 
         delete mStorage;
@@ -202,6 +205,7 @@ namespace o2
         storage->depth = 0;
         storage->frameStart = now;
         storage->recording = mEnabled;
+        mFrameRecording = mEnabled;
     }
 
     void NanoProfiler::Reset()

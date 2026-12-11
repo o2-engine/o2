@@ -315,11 +315,18 @@ namespace o2
     {
         PROFILE_SAMPLE_FUNC();
 
+        // A switched-off subtree is skipped whole, as in the updates of the widgets
         for (auto& child : mChildren)
-            child->FixedUpdate(dt);
+        {
+            if (child->mResEnabledInHierarchy)
+                child->FixedUpdate(dt);
+        }
 
         for (auto& child : mChildren)
-            child->FixedUpdateChildren(dt);
+        {
+            if (child->mResEnabledInHierarchy)
+                child->FixedUpdateChildren(dt);
+        }
     }
 
     void Actor::UpdateTransform()

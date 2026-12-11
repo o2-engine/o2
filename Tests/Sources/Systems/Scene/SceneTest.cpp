@@ -165,6 +165,40 @@ TEST(Scene, FixedUpdateRunsComponentFixedUpdate)
     EXPECT_GT(comp->onFixedUpdateCount, before);
 }
 
+TEST(Scene, FixedUpdateSkipsDisabledSubtree)
+{
+    SceneCleanGuard guard;
+    auto root = mmake<Actor>(ActorCreateMode::InScene);
+    auto off = mmake<Actor>(ActorCreateMode::InScene);
+    auto deep = mmake<Actor>(ActorCreateMode::InScene);
+    auto on = mmake<Actor>(ActorCreateMode::InScene);
+    root->AddChild(off);
+    off->AddChild(deep);
+    root->AddChild(on);
+    auto offComp = off->AddComponent<TestComponent>();
+    auto deepComp = deep->AddComponent<TestComponent>();
+    auto onComp = on->AddComponent<TestComponent>();
+    auto disabledRoot = mmake<Actor>(ActorCreateMode::InScene);
+    auto disabledRootComp = disabledRoot->AddComponent<TestComponent>();
+    off->SetEnabled(false);
+    disabledRoot->SetEnabled(false);
+    TickFrame();
+
+    int offBefore = offComp->onFixedUpdateCount, deepBefore = deepComp->onFixedUpdateCount;
+    int onBefore = onComp->onFixedUpdateCount, rootBefore = disabledRootComp->onFixedUpdateCount;
+    o2Scene.FixedUpdate(0.016f);
+    EXPECT_EQ(offComp->onFixedUpdateCount, offBefore);
+    EXPECT_EQ(deepComp->onFixedUpdateCount, deepBefore);
+    EXPECT_EQ(disabledRootComp->onFixedUpdateCount, rootBefore);
+    EXPECT_GT(onComp->onFixedUpdateCount, onBefore);
+
+    off->SetEnabled(true);
+    TickFrame();
+    deepBefore = deepComp->onFixedUpdateCount;
+    o2Scene.FixedUpdate(0.016f);
+    EXPECT_GT(deepComp->onFixedUpdateCount, deepBefore);
+}
+
 TEST(Scene, IsUpdatingFalseOutsideTick)
 {
     EXPECT_FALSE(o2Scene.IsUpdating());
