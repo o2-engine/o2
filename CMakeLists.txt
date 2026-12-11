@@ -372,6 +372,7 @@ elseif (UNIX)
         find_library(CORE_MEDIA CoreMedia)
         find_library(CORE_VIDEO CoreVideo)
         find_library(ACCELERATE Accelerate)
+        find_library(CORE_HAPTICS CoreHaptics)
 
         target_link_libraries(o2Framework
                 PRIVATE
@@ -384,6 +385,7 @@ elseif (UNIX)
                     ${CORE_MEDIA}
                     ${CORE_VIDEO}
                     ${ACCELERATE}
+                    ${CORE_HAPTICS}
         )
 
         set(METAL_SHADERS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Framework/Sources/o2/Render/Platforms/iOS")

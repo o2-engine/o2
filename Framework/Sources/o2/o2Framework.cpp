@@ -1,3 +1,4 @@
+extern void __RegisterEnum__o2__HapticFeedback();
 extern void __RegisterEnum__o2__HttpMethod();
 extern void __RegisterEnum__o2__HttpError();
 extern void __RegisterEnum__o2__HttpCachePolicy();
@@ -48,6 +49,7 @@ extern void __RegisterEnum__o2__Corner();
 extern void __RegisterEnum__o2__TwoDirection();
 extern void __RegisterEnum__o2__SpriteMode();
 extern void __RegisterEnum__o2__BlendMode();
+extern void __RegisterEnum__o2__CullMode();
 extern void __RegisterEnum__o2__VerAlign();
 extern void __RegisterEnum__o2__HorAlign();
 extern void __RegisterEnum__o2__ProtectSection();
@@ -90,6 +92,7 @@ extern void __RegisterClass__o2__AnimationTrack_o2__Vec3F___Key();
 extern void __RegisterClass__o2__IAnimationTrack();
 extern void __RegisterClass__o2__IAnimationTrack__IPlayer();
 extern void __RegisterClass__o2__Application();
+extern void __RegisterClass__o2__Haptics();
 extern void __RegisterClass__o2__Asset();
 extern void __RegisterClass__o2__AssetInfo();
 extern void __RegisterClass__o2__BaseAssetRef();
@@ -311,6 +314,7 @@ extern void __RegisterClass__o2__TimeStamp();
 
 extern void InitializeTypeso2Framework()
 {
+    __RegisterEnum__o2__HapticFeedback();
     __RegisterEnum__o2__HttpMethod();
     __RegisterEnum__o2__HttpError();
     __RegisterEnum__o2__HttpCachePolicy();
@@ -361,6 +365,7 @@ extern void InitializeTypeso2Framework()
     __RegisterEnum__o2__TwoDirection();
     __RegisterEnum__o2__SpriteMode();
     __RegisterEnum__o2__BlendMode();
+    __RegisterEnum__o2__CullMode();
     __RegisterEnum__o2__VerAlign();
     __RegisterEnum__o2__HorAlign();
     __RegisterEnum__o2__ProtectSection();
@@ -403,6 +408,7 @@ extern void InitializeTypeso2Framework()
     __RegisterClass__o2__IAnimationTrack();
     __RegisterClass__o2__IAnimationTrack__IPlayer();
     __RegisterClass__o2__Application();
+    __RegisterClass__o2__Haptics();
     __RegisterClass__o2__Asset();
     __RegisterClass__o2__AssetInfo();
     __RegisterClass__o2__BaseAssetRef();

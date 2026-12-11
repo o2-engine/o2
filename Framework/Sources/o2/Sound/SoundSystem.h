@@ -1,5 +1,7 @@
 #pragma once
 
+#include <atomic>
+
 #include "o2/Utils/Math/Vector3.h"
 #include "o2/Utils/Singleton.h"
 #include "o2/Utils/Types/Containers/Vector.h"
@@ -71,6 +73,13 @@ namespace o2
         // Returns listener object driving the listener point, null when camera is used
         Ref<SoundListener> GetActiveListener() const;
 
+        // Stops the audio device while the application is out of sight (Android onPause): nothing is mixed or heard, the
+        // sounds go on from where they were when it starts again. May be called from any thread
+        void SetSuspended(bool suspended);
+
+        // Returns true while the audio device is stopped by SetSuspended
+        bool IsSuspended() const;
+
         // Returns true if audio engine initialized successfully
         bool IsReady() const;
 
@@ -86,6 +95,8 @@ namespace o2
         bool mReady = false; // True if audio engine initialized successfully
 
         float mVolume = 1.0f; // Master volume
+
+        std::atomic<bool> mSuspended = false; // The device is stopped by SetSuspended
 
         static bool sSilent; // Force the null backend, see SetSilent
 

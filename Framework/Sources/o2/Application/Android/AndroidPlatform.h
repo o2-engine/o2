@@ -20,16 +20,21 @@ namespace o2
     namespace AndroidPlatform
     {
         void SetJVM(JavaVM* jvm);
-        void SetActivity(jobject activity);
+        void SetActivity(jobject activity); // A global reference: Haptics reaches the Vibrator through it
         void SetAssetManager(AAssetManager* assetManager);
         void SetDataPath(const String& dataPath);
         void SetResolution(const Vec2I& resolution);
+
+        // The activity went out of sight (onPause) or came back (onResume): the sound stops and goes on. Called from the
+        // UI thread, before the GL thread pauses and after it resumes
+        void SetPaused(bool paused);
 
         JavaVM*        GetJVM();
         jobject        GetActivity();
         AAssetManager* GetAssetManager();
         String         GetDataPath();
         Vec2I          GetResolution();
+        bool           IsPaused();
     }
 }
 

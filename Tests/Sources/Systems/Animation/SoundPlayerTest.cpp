@@ -5,6 +5,10 @@
 #include "o2/Sound/SoundPlayer.h"
 #include "o2/Sound/SoundSystem.h"
 #include "Sound/SoundTestHelpers.h"
+#include "miniaudio.h"
+
+#include <chrono>
+#include <thread>
 
 using namespace o2;
 
@@ -185,4 +189,32 @@ TEST(SoundPlayer, ScrubPreviewStopsByWatchdog)
     // Playback state is backend-internal here; main check is that nothing crashes and
     // animation state stays stopped
     EXPECT_FALSE(player->IsPlaying());
+}
+
+// An app in the background (Android onPause) must not keep mixing: the device stands still until resumed
+TEST(SoundPlayer, SuspendedSystemStopsMixingUntilResumed)
+{
+    ma_engine* engine = o2Sounds.GetEngine();
+    ASSERT_NE(engine, nullptr);
+
+    auto player = mmake<SoundPlayer>();
+    player->SetSound(MakeTestSoundAsset(0.5f));
+    player->SetLoop(Loop::Repeat);
+    player->Play();
+
+    o2Sounds.SetSuspended(true);
+    EXPECT_TRUE(o2Sounds.IsSuspended());
+
+    ma_uint64 frozen = ma_engine_get_time_in_pcm_frames(engine);
+    std::this_thread::sleep_for(std::chrono::milliseconds(120));
+    EXPECT_EQ(ma_engine_get_time_in_pcm_frames(engine), frozen);
+
+    o2Sounds.SetSuspended(false);
+    EXPECT_FALSE(o2Sounds.IsSuspended());
+
+    for (int i = 0; i < 100 && ma_engine_get_time_in_pcm_frames(engine) == frozen; i++)
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+
+    EXPECT_GT(ma_engine_get_time_in_pcm_frames(engine), frozen);
+    player->Stop();
 }

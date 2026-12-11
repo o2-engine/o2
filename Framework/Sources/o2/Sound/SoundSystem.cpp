@@ -165,6 +165,22 @@ namespace o2
         ma_engine_listener_set_world_up(mEngine, 0, up.x, up.y, up.z);
     }
 
+    void SoundSystem::SetSuspended(bool suspended)
+    {
+        if (mSuspended.exchange(suspended) == suspended || !mReady)
+            return;
+
+        if (suspended)
+            ma_engine_stop(mEngine);
+        else
+            ma_engine_start(mEngine);
+    }
+
+    bool SoundSystem::IsSuspended() const
+    {
+        return mSuspended;
+    }
+
     bool SoundSystem::IsReady() const
     {
         return mReady;
