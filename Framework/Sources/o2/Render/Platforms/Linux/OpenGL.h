@@ -10,6 +10,7 @@
 // Undef X-lib shit
 #undef Bool
 #undef None
+#undef Success
 #undef CurrentTime
 #undef Font
 
