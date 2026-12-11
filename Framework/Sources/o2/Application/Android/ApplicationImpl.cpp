@@ -5,6 +5,7 @@
 #include "o2/Application/Application.h"
 #include "o2/Application/Android/AndroidPlatform.h"
 #include "o2/Events/EventSystem.h"
+#include "o2/Sound/SoundSystem.h"
 #include "o2/Utils/Debug/Log/LogStream.h"
 #include "o2/Utils/FileSystem/FileSystem.h"
 
@@ -17,6 +18,7 @@ namespace o2
         static AAssetManager* gAssetManager = nullptr;
         static String         gDataPath;
         static Vec2I          gResolution = Vec2I(1280, 720);
+        static std::atomic<bool> gPaused = false;
 
         void SetJVM(JavaVM* jvm)                     { gJVM = jvm; }
         void SetActivity(jobject activity)           { gActivity = activity; }
@@ -29,6 +31,14 @@ namespace o2
         AAssetManager* GetAssetManager() { return gAssetManager; }
         String         GetDataPath()     { return gDataPath; }
         Vec2I          GetResolution()   { return gResolution; }
+        bool           IsPaused()        { return gPaused; }
+
+        void SetPaused(bool paused)
+        {
+            gPaused = paused;
+            if (SoundSystem::IsSingletonInitialzed())
+                o2Sounds.SetSuspended(paused);
+        }
     }
 
     JavaVM* ApplicationBase::GetJVM() const

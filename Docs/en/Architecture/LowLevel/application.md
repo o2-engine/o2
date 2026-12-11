@@ -41,3 +41,31 @@ making it key and keeps the application out of the Dock / task switcher (accesso
 on macOS, `SW_SHOWNOACTIVATE` on Windows). The window keeps rendering, so screenshots and cursor
 injection still work; the keyboard focus stays where the user left it. The rendered test runners use
 it — a suite that grabs the focus on every launch makes the machine unusable while it runs.
+
+On macOS the environment variable `O2_INVISIBLE_WINDOW` makes such a background window fully transparent and lets
+the mouse through it, and the window is not kept inside the screen: a recording can ask for a frame bigger than
+the display (a phone's 1080×2337) and gets it whole.
+
+## Haptics
+`o2::Haptics` (`o2.Haptics` in scripts) plays the haptic engine of the device: `Play(HapticFeedback)` - the standard
+taps (`Selection`, `Light`, `Medium`, `Heavy`, `Success`, `Warning`, `Error`), `PlayNamed("tap")` - the same by name,
+`Pulse(intensity, sharpness, duration)` - a knock of a given strength 0..1 that rumbles on and dies away over the
+duration in seconds, `IsSupported()`. iOS plays the UIKit feedback generators and Core Haptics; Android the `Vibrator`:
+the light taps are the system's own effects (Android 10+), the rest are waveforms of `MakeHapticPulseWave` /
+`MakeHapticFeedbackWave` - strengths by the motor's amplitude control, without it a shorter knock for a weaker one; the
+web `navigator.vibrate`; the desktops have none and the calls do nothing. Android needs
+`android.permission.VIBRATE` in the manifest and the activity given to `AndroidPlatform::SetActivity` (a global
+reference) before the first call. Call it from the main thread.
+
+<details><summary>Example</summary>
+
+```cpp
+Haptics::Play(HapticFeedback::Success);
+Haptics::Pulse(1.0f, 0.3f, 0.45f); // an explosion: a heavy knock and a rumble dying away
+```
+</details>
+
+## Android: background
+The activity calls `AndroidPlatform::SetPaused(true)` from its `onPause()` and `SetPaused(false)` from `onResume()`, on
+the UI thread: the GL thread stops by itself, the audio device does not - `SetPaused` stops it
+(`SoundSystem::SetSuspended`), so a hidden game neither plays its sounds nor spends the CPU on mixing them.

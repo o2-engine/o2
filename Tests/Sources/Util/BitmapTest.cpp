@@ -363,3 +363,63 @@ TEST(Bitmap, ResizedKeepsUniformColorAtAnySize)
             EXPECT_EQ(pixelAt(*resized, x, y), Color4(10, 200, 60, 130)) << x << "," << y;
     }
 }
+
+namespace
+{
+    // y from the bottom, as CopyImage places images
+    UInt8* PixelAt(Bitmap& bm, int x, int y)
+    {
+        return bm.GetData() + ((bm.GetSize().y - 1 - y)*bm.GetSize().x + x)*4;
+    }
+
+    void SetPixel(Bitmap& bm, int x, int y, UInt8 r, UInt8 g, UInt8 b)
+    {
+        UInt8* p = PixelAt(bm, x, y);
+        p[0] = r; p[1] = g; p[2] = b; p[3] = 255;
+    }
+
+    String PixelText(Bitmap& bm, int x, int y)
+    {
+        UInt8* p = PixelAt(bm, x, y);
+        return String((int)p[0]) + "," + String((int)p[1]) + "," + String((int)p[2]) + "," + String((int)p[3]);
+    }
+}
+
+// An atlas page repeats the edges of a packed image over its border: a filtered sample at the edge never takes the empty
+// space or the neighbour
+TEST(Bitmap, CopyImageExtrudedRepeatsEdgesOverBorder)
+{
+    Bitmap image(PixelFormat::R8G8B8A8, Vec2I(2, 2));
+    SetPixel(image, 0, 0, 255, 0, 0);
+    SetPixel(image, 1, 0, 0, 255, 0);
+    SetPixel(image, 0, 1, 0, 0, 255);
+    SetPixel(image, 1, 1, 255, 255, 255);
+
+    Bitmap page(PixelFormat::R8G8B8A8, Vec2I(8, 8));
+    page.Fill(Color4(255, 255, 255, 0));
+    page.CopyImageExtruded(image, Vec2I(3, 3), 2);
+
+    const String red = "255,0,0,255", green = "0,255,0,255", blue = "0,0,255,255", white = "255,255,255,255";
+    EXPECT_EQ(PixelText(page, 3, 3), red);
+    EXPECT_EQ(PixelText(page, 4, 3), green);
+    EXPECT_EQ(PixelText(page, 3, 4), blue);
+    EXPECT_EQ(PixelText(page, 4, 4), white);
+
+    EXPECT_EQ(PixelText(page, 1, 3), red);
+    EXPECT_EQ(PixelText(page, 2, 4), blue);
+    EXPECT_EQ(PixelText(page, 6, 3), green);
+    EXPECT_EQ(PixelText(page, 5, 4), white);
+    EXPECT_EQ(PixelText(page, 3, 1), red);
+    EXPECT_EQ(PixelText(page, 4, 2), green);
+    EXPECT_EQ(PixelText(page, 3, 6), blue);
+    EXPECT_EQ(PixelText(page, 4, 5), white);
+
+    EXPECT_EQ(PixelText(page, 1, 1), red);
+    EXPECT_EQ(PixelText(page, 6, 1), green);
+    EXPECT_EQ(PixelText(page, 1, 6), blue);
+    EXPECT_EQ(PixelText(page, 6, 6), white);
+
+    // Past the border the page stays as it was
+    EXPECT_EQ(PixelText(page, 0, 3), "255,255,255,0");
+    EXPECT_EQ(PixelText(page, 3, 7), "255,255,255,0");
+}

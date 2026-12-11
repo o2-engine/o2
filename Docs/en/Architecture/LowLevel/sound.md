@@ -33,3 +33,8 @@ sound->Play();
 backend: the whole sound API keeps working, but no audio device is opened and nothing reaches the
 speakers. Headless mode does the same automatically; the non-headless test runners set it explicitly
 so a test run doesn't play the game's sounds.
+
+## Suspending
+`SetSuspended(true)` stops the audio device: nothing is mixed or heard, and the sounds go on from where they were after
+`SetSuspended(false)`. It may be called from any thread; Android calls it when the activity goes to the background
+(`AndroidPlatform::SetPaused`, see [Application](/Docs/en/Architecture/LowLevel/application.md)).

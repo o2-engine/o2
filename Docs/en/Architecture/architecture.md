@@ -181,7 +181,7 @@ The utility layer also includes:
 
 ## Application Wrapper [(detailed documentation)](/Docs/en/Architecture/LowLevel/application.md)
 
-As mentioned above, this is the entry point and the main system of the engine. During initialization, it sets up the other subsystems. Then the game loop begins, processed in the `ProcessFrame()` function, where the scene, input, and all other subsystems are updated, and a frame is rendered. The lifecycle itself runs as a coroutine: `ProcessFrame()` advances it one frame at a time, running a one-time load stage and then the per-frame update and draw. The application wrapper also handles system messages (activation, deactivation, etc.).
+As mentioned above, this is the entry point and the main system of the engine. During initialization, it sets up the other subsystems. Then the game loop begins, processed in the `ProcessFrame()` function, where the scene, input, and all other subsystems are updated, and a frame is rendered. The lifecycle itself runs as a coroutine: `ProcessFrame()` advances it one frame at a time, running a one-time load stage and then the per-frame update and draw. The application wrapper also handles system messages (activation, deactivation, etc.). Next to it is `o2::Haptics` (`o2.Haptics` in scripts), the haptic engine of the device on iOS, Android and the web.
 
 A user can hook into any of these points by overriding special functions in their custom application class.
 

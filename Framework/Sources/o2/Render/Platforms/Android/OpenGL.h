@@ -37,9 +37,11 @@ namespace o2
     namespace GLES3
     {
         typedef void (GL_APIENTRY* PFNGLDRAWBUFFERS)(GLsizei n, const GLenum* bufs);
+        typedef void (GL_APIENTRY* PFNGLINVALIDATEFRAMEBUFFER)(GLenum target, GLsizei count, const GLenum* attachments);
 
         extern bool available;                // True when the current context is OpenGL ES 3.0+
         extern PFNGLDRAWBUFFERS glDrawBuffers; // Draw buffers entry point, null until initialized
+        extern PFNGLINVALIDATEFRAMEBUFFER glInvalidateFramebuffer; // Drops attachments a tiled GPU need not store
 
         // Detects context version and loads ES 3 entry points via eglGetProcAddress
         void Initialize();

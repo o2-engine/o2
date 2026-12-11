@@ -57,7 +57,11 @@ namespace o2
         Fill360CW, Fill360CCW
     };
 
-    enum class BlendMode { Normal, Add };
+    // How a draw mixes with the target; Opaque writes over it, which lets a tiled GPU drop the hidden fragments early
+    enum class BlendMode { Normal, Add, Opaque };
+
+    // Which faces are not drawn; the front faces go counter-clockwise on the screen
+    enum class CullMode { None, Back, Front };
 
     enum class VerAlign { Top, Middle, Bottom, Both };
     enum class HorAlign { Left, Middle, Right, Both };
@@ -100,6 +104,8 @@ PRE_ENUM_META(o2::TwoDirection);
 PRE_ENUM_META(o2::SpriteMode);
 
 PRE_ENUM_META(o2::BlendMode);
+
+PRE_ENUM_META(o2::CullMode);
 
 PRE_ENUM_META(o2::VerAlign);
 

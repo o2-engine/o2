@@ -265,6 +265,7 @@ namespace o2
         GETTER(bool, ready, IsReady);                                          // Ready state getter
         PROPERTY(TextureRef, texture, SetTexture, GetTexture);                 // Material texture property @EDITOR_IGNORE
         PROPERTY(BlendMode, blendMode, SetBlendMode, GetBlendMode); // Blend mode for rendering @SCRIPTABLE
+        PROPERTY(CullMode, cullMode, SetCullMode, GetCullMode);     // Faces not drawn @SCRIPTABLE
 
     public:
         // Default constructor @SCRIPTABLE
@@ -299,6 +300,12 @@ namespace o2
 
         // Returns blend mode
         BlendMode GetBlendMode() const;
+
+        // Sets which faces are not drawn: the back ones of closed meshes cost the vertex and the pixel work for nothing
+        void SetCullMode(CullMode mode);
+
+        // Returns which faces are not drawn
+        CullMode GetCullMode() const;
 
         // Returns a shader parameter by uniform name, or nullptr if not found @SCRIPTABLE
         Ref<IShaderParam> GetShaderParam(const String& name) const;
@@ -401,6 +408,8 @@ namespace o2
         TextureRef mTexture; // Optional primary material texture
 
         BlendMode mBlendMode = BlendMode::Normal; // Blend mode for rendering @SERIALIZABLE
+
+        CullMode mCullMode = CullMode::None; // Faces not drawn @SERIALIZABLE
 
         int mColorAttachmentsCount = 1; // Number of color attachments material renders to (MRT) @SERIALIZABLE
 
@@ -604,10 +613,12 @@ CLASS_FIELDS_META(o2::Material)
     FIELD().PUBLIC().NAME(ready);
     FIELD().PUBLIC().EDITOR_IGNORE_ATTRIBUTE().NAME(texture);
     FIELD().PUBLIC().SCRIPTABLE_ATTRIBUTE().NAME(blendMode);
+    FIELD().PUBLIC().SCRIPTABLE_ATTRIBUTE().NAME(cullMode);
     FIELD().PROTECTED().NAME(mVertexShader);
     FIELD().PROTECTED().NAME(mFragmentShader);
     FIELD().PROTECTED().NAME(mTexture);
     FIELD().PROTECTED().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(BlendMode::Normal).NAME(mBlendMode);
+    FIELD().PROTECTED().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(CullMode::None).NAME(mCullMode);
     FIELD().PROTECTED().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1).NAME(mColorAttachmentsCount);
     FIELD().PROTECTED().SERIALIZABLE_ATTRIBUTE().NAME(mColorAttachmentFormats);
     FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mVertexLayoutSkinned);
@@ -633,6 +644,8 @@ CLASS_METHODS_META(o2::Material)
     FUNCTION().PUBLIC().SIGNATURE(const TextureRef&, GetTexture);
     FUNCTION().PUBLIC().SIGNATURE(void, SetBlendMode, BlendMode);
     FUNCTION().PUBLIC().SIGNATURE(BlendMode, GetBlendMode);
+    FUNCTION().PUBLIC().SIGNATURE(void, SetCullMode, CullMode);
+    FUNCTION().PUBLIC().SIGNATURE(CullMode, GetCullMode);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(Ref<IShaderParam>, GetShaderParam, const String&);
     FUNCTION().PUBLIC().SIGNATURE(_tmp1, GetAllShaderParamsMap);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(void, AddParam, const Ref<IShaderParam>&);

@@ -235,8 +235,8 @@ namespace o2
             imgDef.packRect->rect.top -= imagesBorder;
             imgDef.packRect->rect.bottom += imagesBorder;
 
-            resAtlasBitmaps[imgDef.packRect->page]->CopyImage(*imgDef.bitmap,
-                                                              imgDef.packRect->rect.LeftBottom());
+            resAtlasBitmaps[imgDef.packRect->page]->CopyImageExtruded(*imgDef.bitmap, imgDef.packRect->rect.LeftBottom(),
+                                                                      (int)imagesBorder);
 
             resAtlasPages[imgDef.packRect->page].mImagesRects.Add(imgDef.assetInfo.Lock()->meta->ID(),
                                                                   imgDef.packRect->rect);

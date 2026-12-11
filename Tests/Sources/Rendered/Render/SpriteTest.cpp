@@ -182,3 +182,39 @@ TEST(Sprite, EqualityRespectsModeSliceBorderAndCorners)
     b.SetLeftTopColor(Color4(0, 255, 0, 255));
     EXPECT_FALSE(a == b);
 }
+
+namespace
+{
+    struct SlicedSpriteProbe: public Sprite
+    {
+        const Mesh& GetMeshForTest() const { return mMesh; }
+    };
+}
+
+// A twice larger image with slice scale 0.5 keeps its corners at the size of the 1x one
+TEST(Sprite, SliceScaleShrinksCornersOfLargerImage)
+{
+    SlicedSpriteProbe s;
+    s.SetMode(SpriteMode::Sliced);
+    s.SetSliceBorder(BorderI(20, 20, 20, 20));
+    s.SetSize2D(Vec2F(100, 50));
+    s.SetPosition(Vec2F());
+    auto verts = const_cast<Mesh&>(s.GetMeshForTest()).GetVertices<Vertex>();
+    EXPECT_NEAR(verts[1].x - verts[0].x, 20.0f, 0.01f);
+
+    s.SetSliceScale(0.5f);
+    EXPECT_FLOAT_EQ(s.GetSliceScale(), 0.5f);
+    verts = const_cast<Mesh&>(s.GetMeshForTest()).GetVertices<Vertex>();
+    EXPECT_NEAR(verts[1].x - verts[0].x, 10.0f, 0.01f);
+    EXPECT_NEAR(verts[3].x - verts[2].x, 10.0f, 0.01f);
+    EXPECT_NEAR(verts[3].x - verts[0].x, 100.0f, 0.01f);
+
+    Sprite copy(s);
+    EXPECT_FLOAT_EQ(copy.GetSliceScale(), 0.5f);
+    Sprite assigned;
+    assigned = s;
+    EXPECT_FLOAT_EQ(assigned.GetSliceScale(), 0.5f);
+    EXPECT_TRUE(copy == s);
+    copy.SetSliceScale(1.0f);
+    EXPECT_FALSE(copy == s);
+}

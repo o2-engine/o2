@@ -84,6 +84,9 @@ namespace Editor
         slicesEditorSpoiler->AddChildWidget(mSlicesEditor);
         mSlicedPropertiesSpoiler->AddChild(slicesEditorSpoiler);
 
+        mSliceScaleProperty = o2EditorProperties.BuildFieldType<FloatProperty>(mSlicedPropertiesSpoiler, spriteType, "sliceScale", "",
+                                                                               mPropertiesContext, mOnPropertyChangeCompleted, mOnPropertyChanged);
+
         // Slice properties
         mTiledPropertiesSpoiler = o2UI.CreateWidget<Spoiler>();
         mHiddenProperties->AddChild(mTiledPropertiesSpoiler);

@@ -187,7 +187,7 @@ namespace o2
 
 	Material::Material(const Material& other):
 		mVertexShader(other.mVertexShader), mFragmentShader(other.mFragmentShader), mTexture(other.mTexture),
-		mBlendMode(other.mBlendMode), mColorAttachmentsCount(other.mColorAttachmentsCount),
+		mBlendMode(other.mBlendMode), mCullMode(other.mCullMode), mColorAttachmentsCount(other.mColorAttachmentsCount),
 		mColorAttachmentFormats(other.mColorAttachmentFormats), mVertexLayoutSkinned(other.mVertexLayoutSkinned),
 		mSamplers(other.mSamplers), mHashDirty(true)
 	{
@@ -260,6 +260,17 @@ namespace o2
 	BlendMode Material::GetBlendMode() const
 	{
 		return mBlendMode;
+	}
+
+	void Material::SetCullMode(CullMode mode)
+	{
+		mCullMode = mode;
+		mHashDirty = true;
+	}
+
+	CullMode Material::GetCullMode() const
+	{
+		return mCullMode;
 	}
 
 	Ref<IShaderParam> Material::GetShaderParam(const String& name) const
@@ -561,6 +572,7 @@ namespace o2
 			h ^= std::hash<size_t>()((size_t)mTexture.Get()) + 0x9e3779b9 + (h << 6) + (h >> 2);
 
 		h ^= std::hash<int>()(static_cast<int>(mBlendMode)) + 0x9e3779b9 + (h << 6) + (h >> 2);
+		h ^= std::hash<int>()(static_cast<int>(mCullMode)) + 0x9e3779b9 + (h << 6) + (h >> 2);
 		h ^= std::hash<int>()(mColorAttachmentsCount) + 0x9e3779b9 + (h << 6) + (h >> 2);
 
 		for (auto format : mColorAttachmentFormats)

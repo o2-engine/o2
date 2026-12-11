@@ -432,15 +432,27 @@ namespace o2
             return;
 
         static const int maxExtraAttachments = 3;
+        TextureBase& target = *mCurrentRenderTarget;
+        bool known = target.mAttachmentsEpoch == TextureBase::TexturesDeletedEpoch();
+        target.mAttachmentsEpoch = TextureBase::TexturesDeletedEpoch();
+
         int extraCount = Math::Min(mExtraRenderTargets.Count(), maxExtraAttachments);
         for (int i = 0; i < maxExtraAttachments; i++)
         {
             GLuint handle = i < extraCount ? mExtraRenderTargets[i]->mHandle : 0;
+            if (known && target.mAttachedTargets[i] == handle)
+                continue;
+
             glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1 + i, GL_TEXTURE_2D, handle, 0);
+            target.mAttachedTargets[i] = handle;
         }
+
+        if (target.mDrawBuffersCount == 1 + extraCount)
+            return;
 
         static const GLenum drawBuffers[4] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1,
                                                GL_COLOR_ATTACHMENT2, GL_COLOR_ATTACHMENT3 };
+        target.mDrawBuffersCount = 1 + extraCount;
         glDrawBuffers(1 + extraCount, drawBuffers);
         GL_CHECK_ERROR();
     }
@@ -470,10 +482,31 @@ namespace o2
 
     void Render::PlatformBindRenderTarget(const TextureRef& renderTarget)
     {
+        // A tiled GPU stores every attachment of the target it leaves unless told which it does not need
+        if (mBoundRenderTarget && mBoundRenderTarget != renderTarget && !mBoundRenderTarget->IsDepthKept())
+        {
+            const GLenum depth = GL_DEPTH_ATTACHMENT;
+            glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, &depth);
+        }
+
         if (renderTarget)
             glBindFramebuffer(GL_FRAMEBUFFER, renderTarget->mFrameBuffer);
         else
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+        // Its depth was dropped when it was left: cleared as on Metal, not left undefined
+        if (renderTarget && renderTarget != mBoundRenderTarget && !renderTarget->IsDepthKept())
+        {
+            GLboolean scissor = glIsEnabled(GL_SCISSOR_TEST);
+            glDisable(GL_SCISSOR_TEST);
+            glDepthMask(GL_TRUE);
+            glClear(GL_DEPTH_BUFFER_BIT);
+            glDepthMask(mDepthTestEnabled && !mDepthWriteEnabled ? GL_FALSE : GL_TRUE);
+            if (scissor)
+                glEnable(GL_SCISSOR_TEST);
+        }
+
+        mBoundRenderTarget = renderTarget;
 
         // Extra targets are assigned after this call, sync attachments lazily at the next clear or draw
         mRenderTargetAttachmentsDirty = renderTarget != nullptr;
@@ -537,10 +570,24 @@ namespace o2
         }
         glActiveTexture(GL_TEXTURE0);
 
-        if (material->GetBlendMode() == BlendMode::Add)
-            glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        if (material->GetBlendMode() == BlendMode::Opaque)
+            glDisable(GL_BLEND);
         else
-            glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        {
+            glEnable(GL_BLEND);
+            if (material->GetBlendMode() == BlendMode::Add)
+                glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+            else
+                glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        }
+
+        if (material->GetCullMode() == CullMode::None)
+            glDisable(GL_CULL_FACE);
+        else
+        {
+            glEnable(GL_CULL_FACE);
+            glCullFace(material->GetCullMode() == CullMode::Back ? GL_BACK : GL_FRONT);
+        }
 
         GL_CHECK_ERROR();
     }
