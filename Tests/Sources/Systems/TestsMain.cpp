@@ -5,6 +5,7 @@
 
 extern void InitializeTypeso2TestsSupport();
 extern void InitializeTypeso2SystemTests();
+extern void InitializeTypesAssetsBuildTool();
 
 using namespace o2;
 
@@ -37,6 +38,7 @@ int main(int argc, char** argv)
     InitializeTypeso2TestsSupport();
     InitializeTypeso2SystemTests();
     INITIALIZE_O2;
+    InitializeTypesAssetsBuildTool();
 
     ::testing::InitGoogleTest(&argc, argv);
 

@@ -63,11 +63,23 @@ namespace o2
         // Searching and removing assets
         void ProcessRemovedAssets();
 
-        // Searching modified and moved assets
+        // Builds new folders and updates the moved ones, parents first
+        void ProcessFolders();
+
+        // Searches modified and moved files
         void ProcessModifiedAssets();
 
-        // Searches new assets
+        // Searches new files
         void ProcessNewAssets();
+
+        // Returns true when the asset is a folder
+        bool IsFolder(const Ref<AssetInfo>& info) const;
+
+        // Brings a built asset to its source when the source was modified or moved
+        void UpdateBuiltAsset(const Ref<AssetInfo>& sourceAssetInfo, const Ref<AssetInfo>& builtAssetInfo);
+
+        // Builds an asset that isn't in the built tree yet
+        void BuildNewAsset(const Ref<AssetInfo>& sourceAssetInfo);
 
         // Launches converters post process
         void ConvertersPostProcess();

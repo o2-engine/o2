@@ -24,6 +24,7 @@ target_include_directories(o2SystemTests PRIVATE
 target_link_libraries(o2SystemTests PRIVATE
     GTest::gtest
     o2TestsSupport
+    o2AssetsBuilder
     o2Framework
 )
 

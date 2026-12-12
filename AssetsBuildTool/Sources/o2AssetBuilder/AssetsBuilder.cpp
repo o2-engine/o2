@@ -63,9 +63,11 @@ namespace o2
 
         mBuiltAssetsTree->log = mLog;
 
+        // A file needs its folder in the built tree, and a new file may stand where a moved one was
         ProcessRemovedAssets();
-        ProcessNewAssets();
+        ProcessFolders();
         ProcessModifiedAssets();
+        ProcessNewAssets();
         ConvertersPostProcess();
 
         if (!mModifiedAssets.IsEmpty())
@@ -205,131 +207,112 @@ namespace o2
         }
     }
 
-    void AssetsBuilder::ProcessModifiedAssets()
+    void AssetsBuilder::ProcessFolders()
     {
-        const Type* folderType = &TypeOf(FolderAsset);
-
+        // Sorted by path length: a parent goes before its children
         mSourceAssetsTree->SortAssets();
 
-        // in first pass processing folders, in second - files
-        for (int pass = 0; pass < 2; pass++)
+        for (auto& sourceAssetInfoWeak : mSourceAssetsTree->allAssets)
         {
-            for (auto sourceAssetInfoWeak : mSourceAssetsTree->allAssets)
-            {
-                auto sourceAssetInfo = sourceAssetInfoWeak.Lock();
+            auto sourceAssetInfo = sourceAssetInfoWeak.Lock();
+            if (!IsFolder(sourceAssetInfo))
+                continue;
 
-                if (!sourceAssetInfo->meta)
-                    continue;
+            if (auto builtAssetInfo = mBuiltAssetsTree->Find(sourceAssetInfo->meta->ID()))
+                UpdateBuiltAsset(sourceAssetInfo, builtAssetInfo);
+            else
+                BuildNewAsset(sourceAssetInfo);
+        }
+    }
 
-                bool isFolder = sourceAssetInfo->meta->GetAssetType() == folderType;
-                bool skip = pass == 0 ? !isFolder : isFolder;
-                if (skip)
-                    continue;
+    void AssetsBuilder::ProcessModifiedAssets()
+    {
+        for (auto& sourceAssetInfoWeak : mSourceAssetsTree->allAssets)
+        {
+            auto sourceAssetInfo = sourceAssetInfoWeak.Lock();
+            if (!sourceAssetInfo->meta || IsFolder(sourceAssetInfo))
+                continue;
 
-                WeakRef<AssetInfo> builtAssetInfoWeak;
-                if (mBuiltAssetsTree->allAssetsByUID.TryGetValue(sourceAssetInfo->meta->ID(), builtAssetInfoWeak))
-                {
-                    auto builtAssetInfo = builtAssetInfoWeak.Lock();
-
-                    if (sourceAssetInfo->path == builtAssetInfo->path)
-                    {
-                        if (sourceAssetInfo->editTime != builtAssetInfo->editTime ||
-                            !sourceAssetInfo->meta->IsEqual(builtAssetInfo->meta.Get()))
-                        {
-                            GetAssetConverter(sourceAssetInfo->meta->GetAssetType())->ConvertAsset(*sourceAssetInfo);
-
-                            mModifiedAssets.Add(sourceAssetInfo->meta->ID());
-
-                            builtAssetInfo->editTime = sourceAssetInfo->editTime;
-                            builtAssetInfo->meta = sourceAssetInfo->meta->CloneAsRef<AssetMeta>();
-
-                            mLog->Out("Modified asset: " + sourceAssetInfo->path);
-                        }
-                    }
-                    else
-                    {
-                        if (sourceAssetInfo->editTime != builtAssetInfo->editTime ||
-                            !sourceAssetInfo->meta->IsEqual(builtAssetInfo->meta.Get()))
-                        {
-                            GetAssetConverter(builtAssetInfo->meta->GetAssetType())->RemoveAsset(*builtAssetInfo);
-
-                            mBuiltAssetsTree->RemoveAsset(builtAssetInfo);
-
-                            mLog->Out("Modified and moved to " + sourceAssetInfo->path + " asset: " + builtAssetInfo->path);
-
-                            builtAssetInfo->path = sourceAssetInfo->path;
-                            builtAssetInfo->editTime = sourceAssetInfo->editTime;
-
-                            builtAssetInfo->meta = sourceAssetInfo->meta->CloneAsRef<AssetMeta>();
-
-                            GetAssetConverter(sourceAssetInfo->meta->GetAssetType())->ConvertAsset(*sourceAssetInfo);
-
-                            mModifiedAssets.Add(sourceAssetInfo->meta->ID());
-                            mBuiltAssetsTree->AddAsset(builtAssetInfo);
-                        }
-                        else
-                        {
-                            GetAssetConverter(sourceAssetInfo->meta->GetAssetType())->MoveAsset(*builtAssetInfo, *sourceAssetInfo);
-                            mLog->Out("Moved asset from " + builtAssetInfo->path + " to " + sourceAssetInfo->path);
-
-                            mBuiltAssetsTree->RemoveAsset(builtAssetInfo);
-
-                            builtAssetInfo->path = sourceAssetInfo->path;
-                            builtAssetInfo->editTime = sourceAssetInfo->editTime;
-
-                            builtAssetInfo->meta = sourceAssetInfo->meta->CloneAsRef<AssetMeta>();
-
-                            mModifiedAssets.Add(sourceAssetInfo->meta->ID());
-                            mBuiltAssetsTree->AddAsset(builtAssetInfo);
-                        }
-                    }
-                }
-            }
+            if (auto builtAssetInfo = mBuiltAssetsTree->Find(sourceAssetInfo->meta->ID()))
+                UpdateBuiltAsset(sourceAssetInfo, builtAssetInfo);
         }
     }
 
     void AssetsBuilder::ProcessNewAssets()
     {
-        const Type* folderType = &TypeOf(FolderAsset);
-
-        mSourceAssetsTree->SortAssets();
-
-        // in first pass processing folders, in second - files
-        for (int pass = 0; pass < 2; pass++)
+        for (auto& sourceAssetInfoWeak : mSourceAssetsTree->allAssets)
         {
-            for (auto sourceAssetInfoIt = mSourceAssetsTree->allAssets.Begin(); sourceAssetInfoIt != mSourceAssetsTree->allAssets.End(); ++sourceAssetInfoIt)
-            {
-                auto sourceAssetInfo = (*sourceAssetInfoIt).Lock();
+            auto sourceAssetInfo = sourceAssetInfoWeak.Lock();
+            if (!sourceAssetInfo->meta || IsFolder(sourceAssetInfo))
+                continue;
 
-                if (!sourceAssetInfo->meta)
-                    continue;
-
-                bool isFolder = sourceAssetInfo->meta->GetAssetType() == folderType;
-                bool skip = pass == 0 ? !isFolder : isFolder;
-
-                if (skip)
-                    continue;
-
-                auto fnd = mBuiltAssetsTree->allAssetsByUID.find(sourceAssetInfo->meta->ID());
-                bool isNew = fnd == mBuiltAssetsTree->allAssetsByUID.end();
-
-                if (!isNew)
-                    continue;
-
-                GetAssetConverter(sourceAssetInfo->meta->GetAssetType())->ConvertAsset(*sourceAssetInfo);
-
-                mModifiedAssets.Add(sourceAssetInfo->meta->ID());
-
-                mLog->Out("New asset: " + sourceAssetInfo->path);
-
-                Ref<AssetInfo> newBuiltAsset = mmake<AssetInfo>();
-                newBuiltAsset->path = sourceAssetInfo->path;
-                newBuiltAsset->editTime = sourceAssetInfo->editTime;
-                newBuiltAsset->meta = sourceAssetInfo->meta->CloneAsRef<AssetMeta>();
-
-                mBuiltAssetsTree->AddAsset(newBuiltAsset);
-            }
+            if (!mBuiltAssetsTree->Find(sourceAssetInfo->meta->ID()))
+                BuildNewAsset(sourceAssetInfo);
         }
+    }
+
+    bool AssetsBuilder::IsFolder(const Ref<AssetInfo>& info) const
+    {
+        return info->meta && info->meta->GetAssetType() == &TypeOf(FolderAsset);
+    }
+
+    void AssetsBuilder::UpdateBuiltAsset(const Ref<AssetInfo>& sourceAssetInfo, const Ref<AssetInfo>& builtAssetInfo)
+    {
+        bool isMoved = sourceAssetInfo->path != builtAssetInfo->path;
+        bool isModified = sourceAssetInfo->editTime != builtAssetInfo->editTime ||
+            !sourceAssetInfo->meta->IsEqual(builtAssetInfo->meta.Get());
+
+        if (!isMoved && !isModified)
+            return;
+
+        auto converter = GetAssetConverter(sourceAssetInfo->meta->GetAssetType());
+
+        if (isMoved)
+        {
+            if (isModified)
+            {
+                GetAssetConverter(builtAssetInfo->meta->GetAssetType())->RemoveAsset(*builtAssetInfo);
+                mLog->Out("Modified and moved to " + sourceAssetInfo->path + " asset: " + builtAssetInfo->path);
+            }
+            else
+            {
+                converter->MoveAsset(*builtAssetInfo, *sourceAssetInfo);
+                mLog->Out("Moved asset from " + builtAssetInfo->path + " to " + sourceAssetInfo->path);
+            }
+
+            // The files of a moved folder leave the tree with it and are built again as new ones
+            mBuiltAssetsTree->RemoveAsset(builtAssetInfo);
+        }
+        else
+            mLog->Out("Modified asset: " + sourceAssetInfo->path);
+
+        if (isModified)
+            converter->ConvertAsset(*sourceAssetInfo);
+
+        builtAssetInfo->path = sourceAssetInfo->path;
+        builtAssetInfo->editTime = sourceAssetInfo->editTime;
+        builtAssetInfo->meta = sourceAssetInfo->meta->CloneAsRef<AssetMeta>();
+
+        mModifiedAssets.Add(sourceAssetInfo->meta->ID());
+
+        if (isMoved)
+            mBuiltAssetsTree->AddAsset(builtAssetInfo);
+    }
+
+    void AssetsBuilder::BuildNewAsset(const Ref<AssetInfo>& sourceAssetInfo)
+    {
+        GetAssetConverter(sourceAssetInfo->meta->GetAssetType())->ConvertAsset(*sourceAssetInfo);
+
+        mModifiedAssets.Add(sourceAssetInfo->meta->ID());
+
+        mLog->Out("New asset: " + sourceAssetInfo->path);
+
+        Ref<AssetInfo> newBuiltAsset = mmake<AssetInfo>();
+        newBuiltAsset->path = sourceAssetInfo->path;
+        newBuiltAsset->editTime = sourceAssetInfo->editTime;
+        newBuiltAsset->meta = sourceAssetInfo->meta->CloneAsRef<AssetMeta>();
+
+        mBuiltAssetsTree->AddAsset(newBuiltAsset);
     }
 
     void AssetsBuilder::ConvertersPostProcess()
