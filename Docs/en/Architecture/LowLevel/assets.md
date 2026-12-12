@@ -23,7 +23,7 @@ Asset subtypes inherit from the base `o2::Asset`:
 - AnimationAsset: animation clip
 - AnimationStateGraphAsset: animation state graph
 - AtlasAsset: atlas. The build packs the images whose meta has its `atlasId` into pages (meta: `maxSize`, `border`, `compression`, `imagesScale`); the `border` pixels around an image repeat its edge pixels, so filtering at the edges never takes the neighbours. A sprite in `Tiled` mode needs an image of its own, not in an atlas: its tiles sample past their edges
-- ImageAsset: image, references an atlas
+- ImageAsset: image, references an atlas. The loader tells PNG from JPEG by the content, not by the extension; a JPEG may carry alpha: a gray PNG or JPEG of the same size appended to it, then `JPGA` and the offset of that second image (4 bytes, little endian) at the very end of the file
 - VectorImageAsset: vector image, an `.svg` file drawn as triangles by `o2::VectorSprite`
 - BinaryAsset: binary file
 - DataAsset: serialized data, configs
