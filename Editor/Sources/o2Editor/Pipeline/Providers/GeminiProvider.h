@@ -60,10 +60,11 @@ namespace Editor
     // ----------------------------------------------------------------------
     namespace GeminiProvider
     {
-        const String defaultImageModel = "gemini-3.1-flash-image";     // Image model used when the node names none
-        const String defaultTextModel = "gemini-pro-latest";           // Text model used when the node names none
-        const String defaultTtsModel = "gemini-2.5-flash-preview-tts"; // Speech model used when the node names none
-        const String defaultMusicModel = "lyria-3-clip-preview";       // Music model used when the node names none
+        const String newNodeImageModel = "gemini-nano-banana-3";   // Image model a new node is made with, stored in its config
+        const String defaultImageModel = "gemini-3.1-flash-image"; // Image model used when the node names none: results of older nodes were made with it
+        const String defaultTextModel = "gemini-pro-latest";       // Text model used when the node names none
+        const String defaultTtsModel = "gemini-3.8-flash-tts";     // Speech model used when the node names none
+        const String defaultMusicModel = "lyria-3-clip-preview";   // Music model used when the node names none
 
         extern const Vector<String> voices; // Names of the prebuilt Gemini TTS voices
 
@@ -74,14 +75,18 @@ namespace Editor
         // Generates an image from the prompt and references; Imagen models go through the predict endpoint, seed < 0 is random
         Coroutine<AiBytesResult> GenerateImage(const Ref<PipelineExecContext>& ctx, const String& apiKey, const String& model,
                                                const String& prompt, const Vector<AiImageRef>& references, int seed,
-                                               const AiImageOptions& options = AiImageOptions());
+                                               bool transparentBackground = false, const AiImageOptions& options = AiImageOptions());
 
-        // Builds the generateContent body of an image call: the render size (Gemini 3 image models only) and the frame go
-        // into generationConfig.imageConfig
+        // Builds the generateContent body of an image call: the render size (the models that render 2K / 4K only), the frame
+        // and the transparent background (the models that render the alpha only) go into generationConfig.imageConfig
         void BuildImageBody(DataDocument& body, const String& model, const String& prompt, const Vector<AiImageRef>& references,
-                            int seed, const AiImageOptions& options = AiImageOptions());
+                            int seed, bool transparentBackground = false, const AiImageOptions& options = AiImageOptions());
 
-        // Speaks the text with a prebuilt voice; style instructions are prepended to the text, PCM answers are wrapped into wav
+        // Builds the generateContent body of a speech call. The models before 3.8 read the style written before the text; from
+        // 3.8 on the text is a verbatim transcript and the style goes into a field of its own
+        void BuildSpeechBody(DataDocument& body, const String& model, const String& text, const String& voice, const String& style);
+
+        // Speaks the text with a prebuilt voice in the given style, PCM answers are wrapped into wav
         Coroutine<AiBytesResult> GenerateSpeech(const Ref<PipelineExecContext>& ctx, const String& apiKey, const String& model,
                                                 const String& text, const String& voice, const String& styleInstructions);
 

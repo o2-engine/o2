@@ -60,7 +60,7 @@ namespace Editor
                                const Vector<AiImageRef>& references, int seed, bool transparentBackground,
                                const AiImageOptions& options);
 
-        // Body of POST /ai/video; provider veo or kling
+        // Body of POST /ai/video; provider gemini or kling
         DataDocument VideoBody(const Ref<PipelineExecContext>& ctx, const String& provider, const VideoGenerateInput& input);
 
         // Body of POST /ai/speech; provider gemini or elevenlabs
@@ -95,7 +95,7 @@ namespace Editor
                                                const Vector<AiImageRef>& references, int seed, bool transparentBackground,
                                                const AiImageOptions& options);
 
-        // A clip through AssetsLine; provider veo or kling
+        // A clip through AssetsLine; provider gemini or kling
         Coroutine<AiBytesResult> GenerateVideo(const Ref<PipelineExecContext>& ctx, const String& provider, const VideoGenerateInput& input);
 
         // Speech through AssetsLine; provider gemini or elevenlabs

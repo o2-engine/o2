@@ -186,7 +186,10 @@ namespace Editor::OpenRouterProvider
         if (transparentBackground)
         {
             body["background"] = String("transparent");
-            body["output_format"] = String("png");
+
+            // Google's models have no such parameter there: their alpha answers are PNG anyway
+            if (!model.ToLowerCase().StartsWith("google/"))
+                body["output_format"] = String("png");
         }
     }
 

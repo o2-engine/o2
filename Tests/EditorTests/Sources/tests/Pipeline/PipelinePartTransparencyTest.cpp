@@ -378,11 +378,13 @@ TEST(PipelinePartTransparency, GenerationsFollowEachPartsSettings)
     EXPECT_EQ(PipelineTransparency::ImageGenerations(*node), 3);
 
     auto gen = PipelineNodeRegistry::CreateNode("nanoBananaGen", Vec2F());
+    gen->SetConfigString("model", GeminiProvider::defaultImageModel);
     EXPECT_EQ(PipelineTransparency::ImageGenerations(*gen), 1);
     gen->SetConfigBool("transparentBg", true);
     EXPECT_EQ(PipelineTransparency::ImageGenerations(*gen), 2);
 
     auto removeBg = PipelineNodeRegistry::CreateNode("aiRemoveBg", Vec2F());
+    removeBg->SetConfigString("model", GeminiProvider::defaultImageModel);
     EXPECT_EQ(PipelineTransparency::ImageGenerations(*removeBg), 1);
     removeBg->SetConfigString("transparentMode", "twoPass");
     EXPECT_EQ(PipelineTransparency::ImageGenerations(*removeBg), 2);

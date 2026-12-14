@@ -91,7 +91,7 @@ namespace Editor::PipelineUpscale
         if (id.StartsWith("models/"))
             id = id.SubStr(7);
 
-        static const std::regex pattern("(^|/)gemini-3(\\.\\d+)?-(pro|flash)-image");
+        static const std::regex pattern("(^|/)gemini-(3(\\.\\d+)?-(pro|flash)-image|nano-banana-\\d)");
         return std::regex_search(std::string(id.ToLowerCase().Data()), pattern);
     }
 

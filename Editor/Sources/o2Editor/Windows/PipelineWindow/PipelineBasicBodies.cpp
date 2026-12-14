@@ -46,8 +46,8 @@ namespace Editor
     using namespace PipelineControls;
 
     static const Vector<String> textModelPresets = {
-        "gemini-pro-latest", "gemini-flash-latest", "gemini-3.5-pro", "gemini-3.5-flash", "gemini-3.1-pro-preview",
-        "gemini-3-flash-preview", "gemini-3.1-flash-lite", "gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite",
+        "gemini-pro-latest", "gemini-flash-latest", "gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen",
+        "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-pro-preview", "gemini-3.1-flash-lite",
         "gpt-5.5", "gpt-5.4", "gpt-5.4-mini", "gpt-5.4-nano", "gpt-4.1",
         "openai/gpt-5.5", "openai/gpt-5.4-mini", "anthropic/claude-sonnet-5.5", "anthropic/claude-opus-5.5", "x-ai/grok-4.7",
         "google/gemini-3.5-flash", "deepseek/deepseek-v4-pro", "meta-llama/llama-4-maverick", "mistralai/mistral-large-2512",
@@ -60,8 +60,7 @@ namespace Editor
     }
 
     static const Vector<String> videoModelPresets = {
-        "veo-3.1-fast-generate-preview", "veo-3.1-generate-preview", "veo-3.0-fast-generate-001", "veo-3.0-generate-001",
-        "veo-2.0-generate-001", "kling-v2-1-master", "kling-v2-1", "kling-v2-master", "kling-v1-6"
+        "gemini-omni-1.2-flash", "kling-v2-1-master", "kling-v2-1", "kling-v2-master", "kling-v1-6"
     };
 
     class FinishBody : public PipelineNodeBody
@@ -671,10 +670,11 @@ namespace Editor
             AddPrimaryField("extraPrompt", "Extra prompt (optional style hints)");
             if (BeginParams({ "Model", "Aspect", "Duration", "Solid background colour" }))
             {
-                AddModelRow(videoModelPresets, VeoProvider::defaultModel, PipelineModelKind::Video);
+                AddModelRow(videoModelPresets, OmniProvider::defaultModel, PipelineModelKind::Video);
                 AddSelectRow("Aspect", "aspectRatio", { "16:9", "9:16", "1:1" }, "16:9");
-                AddSelectRow("Duration", "duration", { "4", "5", "6", "8", "10" }, "8");
-                AddMutedLine("Veo 3 renders 8s clips when reference images are used", 20);
+                AddSelectRow("Duration", "duration", { "4", "5", "6", "8", "10", "15" }, "8");
+                if (OmniProvider::IsRetiredModel(GetString("model", OmniProvider::defaultModel)))
+                    AddMutedLine("Google shut Veo down: pick Gemini Omni or Kling", 20);
                 auto toggle = AddCheckbox("Solid background colour", "bgColorEnabled", false);
                 WeakRef<PipelineNodeBody> weakThis(this);
                 toggle->onToggleByUser = [weakThis](bool value)
@@ -731,7 +731,7 @@ namespace Editor
                 }
                 else
                 {
-                    AddModelRow({ "gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts" }, GeminiProvider::defaultTtsModel, PipelineModelKind::Tts);
+                    AddModelRow({ "gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts" }, GeminiProvider::defaultTtsModel, PipelineModelKind::Tts);
                     AddSelectRow("Voice", "voice", GeminiProvider::voices, "Kore");
                 }
             }
@@ -750,7 +750,11 @@ namespace Editor
             AddPrimaryField("extraPrompt", "Style, instruments, tempo, mood");
             if (BeginParams({ "Model", "Instrumental only" }))
             {
-                AddSegmented("model", { { "lyria-3-clip-preview", "Lyria 3 clip" }, { "lyria-3-pro-preview", "Lyria 3 pro" } }, GeminiProvider::defaultMusicModel);
+                // Lyria 3 pro gave way to 3.5: it is offered only where it is already chosen
+                Vector<Pair<String, String>> models = { { "lyria-3-clip-preview", "Lyria 3 clip" }, { "lyria-3.5", "Lyria 3.5" } };
+                if (GetString("model", "") == "lyria-3-pro-preview")
+                    models.Insert({ "lyria-3-pro-preview", "Lyria 3 pro" }, 1);
+                AddSegmented("model", models, GeminiProvider::defaultMusicModel);
                 AddCheckbox("Instrumental only (no vocals)", "instrumental", true);
             }
             EndParams();

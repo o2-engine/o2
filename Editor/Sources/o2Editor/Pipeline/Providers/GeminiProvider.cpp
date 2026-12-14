@@ -4,6 +4,7 @@
 #include "o2Editor/Pipeline/PipelineUpscale.h"
 #include "o2Editor/Pipeline/PipelineAudio.h"
 #include "o2Editor/Pipeline/PipelineUtils.h"
+#include "o2Editor/Pipeline/Nodes/PipelineNodesCommon.h"
 
 namespace Editor::GeminiProvider
 {
@@ -136,7 +137,7 @@ namespace Editor::GeminiProvider
     }
 
     void BuildImageBody(DataDocument& body, const String& model, const String& prompt, const Vector<AiImageRef>& references,
-                        int seed, const AiImageOptions& options /*= AiImageOptions()*/)
+                        int seed, bool transparentBackground /*= false*/, const AiImageOptions& options /*= AiImageOptions()*/)
     {
         body.SetObject();
         auto& contents = body["contents"];
@@ -165,7 +166,8 @@ namespace Editor::GeminiProvider
             config["seed"] = seed;
 
         bool size = !options.renderSize.IsEmpty() && PipelineUpscale::RendersLargeSizes(model);
-        if (size || !options.aspectRatio.IsEmpty())
+        bool transparent = transparentBackground && PipelineTransparency::SupportsNativeTransparency(model);
+        if (size || transparent || !options.aspectRatio.IsEmpty())
         {
             auto& imageConfig = config["imageConfig"];
             imageConfig.SetObject();
@@ -173,12 +175,14 @@ namespace Editor::GeminiProvider
                 imageConfig["imageSize"] = options.renderSize;
             if (!options.aspectRatio.IsEmpty())
                 imageConfig["aspectRatio"] = options.aspectRatio;
+            if (transparent)
+                imageConfig["background"] = String("TRANSPARENT");
         }
     }
 
     Coroutine<AiBytesResult> GenerateImage(const Ref<PipelineExecContext>& ctx, const String& apiKey, const String& modelIn,
                                            const String& prompt, const Vector<AiImageRef>& references, int seed,
-                                           const AiImageOptions& options /*= AiImageOptions()*/)
+                                           bool transparentBackground /*= false*/, const AiImageOptions& options /*= AiImageOptions()*/)
     {
         AiBytesResult result;
         if (apiKey.IsEmpty()) { result.error = MissingKey(); co_return result; }
@@ -191,7 +195,7 @@ namespace Editor::GeminiProvider
         }
 
         DataDocument body;
-        BuildImageBody(body, model, prompt, references, seed, options);
+        BuildImageBody(body, model, prompt, references, seed, transparentBackground, options);
 
         auto request = AiHttp::MakeJsonPost(baseUrl + "/models/" + model + ":generateContent", body, KeyHeaders(apiKey), 300.0f);
         AiHttpResult http = co_await AiHttp::Send(ctx, request, "Gemini image call");
@@ -209,6 +213,11 @@ namespace Editor::GeminiProvider
         {
             for (auto& part : *outParts)
             {
+                // A thinking model may send its draft pictures along, marked as thoughts
+                auto thought = AiHttp::Member(&part, "thought");
+                if (thought && thought->IsBoolean() && (bool)*thought)
+                    continue;
+
                 auto inlineData = AiHttp::Member(&part, "inlineData");
                 if (!inlineData)
                     inlineData = AiHttp::Member(&part, "inline_data");
@@ -236,6 +245,56 @@ namespace Editor::GeminiProvider
         co_return result;
     }
 
+    // The speech models before 3.8, the preview ones Google shuts down on 2026-12-18
+    static bool TakesStyleInText(const String& modelIn)
+    {
+        String model = modelIn.ToLowerCase();
+        if (model.StartsWith("models/"))
+            model = model.SubStr(7);
+
+        return model.StartsWith("gemini-2.5-") || model.StartsWith("gemini-3.1-");
+    }
+
+    void BuildSpeechBody(DataDocument& body, const String& model, const String& text, const String& voice, const String& style)
+    {
+        bool old = TakesStyleInText(model);
+        body.SetObject();
+        auto& contents = body["contents"];
+        contents.SetArray();
+        auto& content = contents.AddElement();
+        content.SetObject();
+        content["role"] = String("user");
+        auto& parts = content["parts"];
+        parts.SetArray();
+        auto& textPart = parts.AddElement();
+        textPart.SetObject();
+        textPart["text"] = old && !style.IsEmpty() ? style + ": " + text : text;
+        if (!old && !style.IsEmpty())
+        {
+            auto& metadata = textPart["speech_metadata"];
+            metadata.SetObject();
+            metadata["style"] = style;
+        }
+
+        auto& config = body["generationConfig"];
+        config.SetObject();
+        auto& modalities = config["responseModalities"];
+        modalities.SetArray();
+        modalities.AddElement() = String("AUDIO");
+        auto& speech = config["speechConfig"];
+        speech.SetObject();
+        auto& voiceConfig = speech["voiceConfig"];
+        voiceConfig.SetObject();
+        if (old)
+        {
+            auto& prebuilt = voiceConfig["prebuiltVoiceConfig"];
+            prebuilt.SetObject();
+            prebuilt["voiceName"] = voice;
+        }
+        else
+            voiceConfig["voice"] = voice;
+    }
+
     Coroutine<AiBytesResult> GenerateSpeech(const Ref<PipelineExecContext>& ctx, const String& apiKey, const String& modelIn,
                                             const String& textIn, const String& voiceIn, const String& styleInstructions)
     {
@@ -248,31 +307,9 @@ namespace Editor::GeminiProvider
         String model = modelIn.Trimed().IsEmpty() ? defaultTtsModel : modelIn.Trimed();
         String voice = voiceIn.Trimed().IsEmpty() ? String("Kore") : voiceIn.Trimed();
         String style = styleInstructions.Trimed(" \n\r\t");
-        String prompt = style.IsEmpty() ? text : style + ": " + text;
 
         DataDocument body;
-        body.SetObject();
-        auto& contents = body["contents"];
-        contents.SetArray();
-        auto& content = contents.AddElement();
-        content.SetObject();
-        auto& parts = content["parts"];
-        parts.SetArray();
-        auto& textPart = parts.AddElement();
-        textPart.SetObject();
-        textPart["text"] = prompt;
-        auto& config = body["generationConfig"];
-        config.SetObject();
-        auto& modalities = config["responseModalities"];
-        modalities.SetArray();
-        modalities.AddElement() = String("AUDIO");
-        auto& speech = config["speechConfig"];
-        speech.SetObject();
-        auto& voiceConfig = speech["voiceConfig"];
-        voiceConfig.SetObject();
-        auto& prebuilt = voiceConfig["prebuiltVoiceConfig"];
-        prebuilt.SetObject();
-        prebuilt["voiceName"] = voice;
+        BuildSpeechBody(body, model, text, voice, style);
 
         auto request = AiHttp::MakeJsonPost(baseUrl + "/models/" + model + ":generateContent", body, KeyHeaders(apiKey), 300.0f);
         AiHttpResult http = co_await AiHttp::Send(ctx, request, "Gemini speech");
@@ -296,7 +333,9 @@ namespace Editor::GeminiProvider
 
                 String raw = PipelineUtils::Base64Decode(b64);
                 String mime = AiHttp::StringOf(AiHttp::Member(inlineData, "mimeType"));
-                bool isPcm = mime.ToLowerCase().Contains("l16") || mime.ToLowerCase().Contains("pcm");
+                // A file that already has its header is taken as it is
+                bool isWav = raw.StartsWith("RIFF");
+                bool isPcm = !isWav && (mime.ToLowerCase().Contains("l16") || mime.ToLowerCase().Contains("pcm"));
                 if (isPcm)
                 {
                     result.data = PipelineAudio::PcmToWav(raw, PipelineAudio::PcmRateFromMime(mime), 1);
@@ -305,7 +344,7 @@ namespace Editor::GeminiProvider
                 else
                 {
                     result.data = raw;
-                    result.mimeType = mime.IsEmpty() ? String("audio/wav") : mime;
+                    result.mimeType = isWav || mime.IsEmpty() ? String("audio/wav") : mime;
                 }
                 result.ok = true;
                 co_return result;

@@ -60,13 +60,14 @@ TEST(PipelineNativeTransparency, SomeModelsRenderTheAlphaThemselves)
                      "models/gpt-image-1", "GPT-Image-1", "  gpt-image-1  ",
                      "openai/gpt-image-1", "openai/gpt-image-1-mini", "openai/gpt-image-2.5-flare", "openai/gpt-image-2.5-sunburst",
                      "openai/gpt-image-2-mini", "openai/gpt-image-2-2026-04", "openai/gpt-image-2-2026-04-2x",
-                     "openai/gpt-5-image", "openai/gpt-5-image-mini", "OpenAI/GPT-5-Image-Mini", "sourceful/riverflow-v2.5-pro" })
+                     "openai/gpt-5-image", "openai/gpt-5-image-mini", "OpenAI/GPT-5-Image-Mini", "sourceful/riverflow-v2.5-pro",
+                     "gemini-nano-banana-3", "models/gemini-nano-banana-3", "google/gemini-nano-banana-3" })
         EXPECT_TRUE(PipelineTransparency::SupportsNativeTransparency(id)) << id;
 
     for (auto id : { "openai/gpt-image-2", "openai/gpt-image-2-2026-04-21", "openai/gpt-5.4-image-2", "openai/gpt-5-image-mini-2",
                      "openai/gpt-5-image-pro", "sourceful/riverflow-v2.5-fast", "sourceful/riverflow-v2.5-pro-max",
                      "dall-e-3", "gemini-3.1-flash-image", "imagen-4.0-generate-001", "gpt-5.5", "google/gemini-3.1-flash-image",
-                     "google/gemini-2.5-flash-image", "" })
+                     "google/gemini-2.5-flash-image", "gemini-nano-banana-2.1", "google/gemini-nano-banana-2.1", "" })
         EXPECT_FALSE(PipelineTransparency::SupportsNativeTransparency(id)) << id;
 }
 

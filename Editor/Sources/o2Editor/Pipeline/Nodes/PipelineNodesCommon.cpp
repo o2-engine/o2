@@ -57,6 +57,10 @@ namespace Editor
             if (model == opaqueOnly || (model.StartsWith(opaqueOnly + "-") && IsDateSuffix(model.SubStr(opaqueOnly.Length() + 1))))
                 return false;
 
+            // Nano Banana 3, at Google or through OpenRouter; the Gemini image models before it (2.1 included) have no alpha
+            if (model == "gemini-nano-banana-3" || model == "google/gemini-nano-banana-3")
+                return true;
+
             return model.StartsWith("openai/gpt-image-") || model == "openai/gpt-5-image" || model == "openai/gpt-5-image-mini" ||
                 model == "sourceful/riverflow-v2.5-pro";
         }

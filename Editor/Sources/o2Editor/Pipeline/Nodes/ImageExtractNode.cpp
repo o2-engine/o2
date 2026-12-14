@@ -199,8 +199,8 @@ namespace Editor
 
         void InitNode(const Ref<PipelineNode>& node) const override
         {
-            // New nodes cut transparent sprites with Nano Banana 2 keyed by chroma (one generation), as AssetsLine's schema defaults
-            node->SetConfigString("model", PipelineRegions::extractDefaultImageModel);
+            // New nodes cut transparent sprites, as AssetsLine's schema defaults; the chroma key serves the models without alpha
+            node->SetConfigString("model", GeminiProvider::newNodeImageModel);
             node->SetConfigString("prompt", "");
             node->SetConfigBool("transparentBg", true);
             node->SetConfigString("transparentMode", "chroma");

@@ -129,8 +129,8 @@ namespace Editor
             String                          colorHex;            // Key colour as upper-case hex used in prompts
         };
 
-        // True for the models that render a transparent background themselves when asked: the OpenAI GPT Image models
-        // and the OpenRouter models whose images endpoint takes the request
+        // True for the models that render a transparent background themselves when asked: the OpenAI GPT Image models,
+        // Nano Banana 3 and the OpenRouter models whose images endpoint takes the request
         bool SupportsNativeTransparency(const String& model);
 
         // True when the node, or the part the port carries, gets its transparent background from the model itself

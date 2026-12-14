@@ -106,6 +106,11 @@ TEST(OpenRouterProvider, ImagesBodyHasNoSeedAndNoSize)
     EXPECT_FALSE(transparent.FindMember("input_references"));
     EXPECT_FALSE(transparent.FindMember("seed"));
 
+    DataDocument google;
+    OpenRouterProvider::BuildImagesBody(google, "google/gemini-nano-banana-3", "a coin", {}, true);
+    EXPECT_EQ(String(google["background"].GetString()), String("transparent"));
+    EXPECT_FALSE(google.FindMember("output_format")) << "the model has no such parameter";
+
     DataDocument edit;
     OpenRouterProvider::BuildImagesBody(edit, "openai/gpt-image-1-mini", "make it gold", { { "", "raw" }, { "image/jpeg", "jpg" } }, true);
     auto& references = edit["input_references"];

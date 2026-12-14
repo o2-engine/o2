@@ -193,6 +193,7 @@ TEST(PipelineEditRegion, TheNodeSendsTheCropsAndReturnsTheWholeImage)
     source->SetConfigString("uploadId", "region.png");
     auto edit = PipelineNodeRegistry::CreateNode("imageEdit", Vec2F(300, 0));
     edit->SetConfigString("prompt", "make it blue");
+    edit->SetConfigString("model", "gemini-3.1-flash-image");
     edit->SetConfigBool("transparentBg", true);
     auto overlay = PipelineImageOps::Blank(200, 100);
     PipelineImageOps::Pixel(*overlay, 100, 50)[3] = 255;

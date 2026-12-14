@@ -158,9 +158,10 @@ TEST(PipelineUpscale, FramesAndRenderSizes)
     EXPECT_EQ(PipelineUpscale::RenderSizeFor(2201), "4K");
 
     for (auto model : { "gemini-3.1-flash-image", "gemini-3-pro-image", "models/gemini-3-pro-image-preview",
-                        "google/gemini-3.1-flash-image-preview", " Gemini-3-Pro-Image " })
+                        "google/gemini-3.1-flash-image-preview", " Gemini-3-Pro-Image ",
+                        "gemini-nano-banana-3", "google/gemini-nano-banana-2.1" })
         EXPECT_TRUE(PipelineUpscale::RendersLargeSizes(model)) << model;
-    for (auto model : { "gemini-2.5-flash-image", "gpt-image-1", "openai/gpt-5-image", "imagen-4.0-generate-001" })
+    for (auto model : { "gemini-2.5-flash-image", "gpt-image-1", "openai/gpt-5-image", "imagen-4.0-generate-001", "gemini-3.1-flash-lite-image" })
         EXPECT_FALSE(PipelineUpscale::RendersLargeSizes(model)) << model;
 
     String plain = PipelineUpscale::Prompt("", false);
@@ -180,7 +181,7 @@ TEST(PipelineUpscale, ProvidersAskForTheRenderSizeAndTheFrame)
     Vector<AiImageRef> refs = { { "image/png", EncodeBitmapPng(*PipelineImageOps::Blank(4, 4, Color4::White())) } };
 
     DataDocument gemini;
-    GeminiProvider::BuildImageBody(gemini, "gemini-3.1-flash-image", "go", refs, 42, options);
+    GeminiProvider::BuildImageBody(gemini, "gemini-3.1-flash-image", "go", refs, 42, false, options);
     auto config = gemini.FindMember("generationConfig");
     ASSERT_TRUE(config);
     EXPECT_EQ((int)*config->FindMember("seed"), 42);
@@ -190,7 +191,7 @@ TEST(PipelineUpscale, ProvidersAskForTheRenderSizeAndTheFrame)
     EXPECT_EQ(String(imageConfig->FindMember("aspectRatio")->GetString()), "3:2");
 
     DataDocument older;
-    GeminiProvider::BuildImageBody(older, "gemini-2.5-flash-image", "go", refs, 42, options);
+    GeminiProvider::BuildImageBody(older, "gemini-2.5-flash-image", "go", refs, 42, false, options);
     imageConfig = older.FindMember("generationConfig")->FindMember("imageConfig");
     ASSERT_TRUE(imageConfig);
     EXPECT_FALSE(imageConfig->FindMember("imageSize")) << "only Gemini 3 image models render a size";

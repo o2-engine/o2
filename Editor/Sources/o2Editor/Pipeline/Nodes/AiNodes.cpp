@@ -185,7 +185,7 @@ namespace Editor
             else if (target == "video")
             {
                 specific = {
-                    "The prompt targets a VIDEO-generation model (such as Veo or Kling). Vividly describe the subject and scene, then the ACTION and MOTION over the course of the clip - what happens from the first frame to the last.",
+                    "The prompt targets a VIDEO-generation model (such as Gemini Omni or Kling). Vividly describe the subject and scene, then the ACTION and MOTION over the course of the clip - what happens from the first frame to the last.",
                     "Specify camera work (angle and movement, e.g. static shot, slow pan, tracking, dolly-in), the art style or medium, lighting, color palette, mood, and pacing.",
                     "Keep it one flowing descriptive prompt (not a list) - concise but rich, suited to a short clip of a few seconds." };
             }
@@ -320,6 +320,12 @@ namespace Editor
             mSchema.addableInputs = { PipelinePortType::Image };
         }
 
+        // A new node keeps its model in its config, as AssetsLine's editors do: a later change of the default never switches it
+        void InitNode(const Ref<PipelineNode>& node) const override
+        {
+            node->SetConfigString("model", GeminiProvider::newNodeImageModel);
+        }
+
         Coroutine<PipelineRunResult> Run(const Ref<PipelineExecContext>& ctx, const Map<String, PipelineValue>& inputs,
                                          const Ref<PipelineNode>& node) override
         {
@@ -356,6 +362,12 @@ namespace Editor
             mSchema.outputs = { Out("out", PipelinePortType::Image) };
             // Reference pictures for the edit (see ReferencePorts)
             mSchema.addableInputs = { PipelinePortType::Image };
+        }
+
+        // A new node keeps its model in its config, as AssetsLine's editors do: a later change of the default never switches it
+        void InitNode(const Ref<PipelineNode>& node) const override
+        {
+            node->SetConfigString("model", GeminiProvider::newNodeImageModel);
         }
 
         // The picture being edited: the node's own image input (not one added by hand, whatever its name)
@@ -543,6 +555,12 @@ namespace Editor
             mSchema.outputs = { Out("out", PipelinePortType::Image) };
         }
 
+        // A new node keeps its model in its config, as AssetsLine's editors do: a later change of the default never switches it
+        void InitNode(const Ref<PipelineNode>& node) const override
+        {
+            node->SetConfigString("model", GeminiProvider::newNodeImageModel);
+        }
+
         // The input on a flat gray when it is transparent, centred in the padded size, the edge pixels repeated outwards
         static Ref<Bitmap> Pad(const Bitmap& source, const Vec2I& padded, const Vec2I& offset, bool flatten)
         {
@@ -647,6 +665,8 @@ namespace Editor
 
         void InitNode(const Ref<PipelineNode>& node) const override
         {
+            node->SetConfigString("model", GeminiProvider::newNodeImageModel);
+
             // The node exists to make the background transparent: only the method is a choice
             node->SetConfigBool("transparentBg", true);
             node->SetConfigString("transparentMode", "chroma");

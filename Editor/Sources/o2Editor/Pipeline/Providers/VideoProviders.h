@@ -16,18 +16,26 @@ namespace Editor
         int                durationSeconds = 8;  // Requested clip length, snapped to what the model supports
     };
 
-    // Google Veo through the long-running predict endpoint with polling
-    namespace VeoProvider
+    // Google's video model, Gemini Omni, on the Interactions API: one request carries the prompt and the pictures, the answer
+    // names the clip as a file. It replaced Veo, which Google took out of the Gemini API on 2026-10-22
+    namespace OmniProvider
     {
-        const String defaultModel = "veo-3.1-fast-generate-preview"; // Model used when the input names none
+        const String defaultModel = "gemini-omni-1.2-flash"; // Model used when the input names none
+        const int    maxReferences = 6;                      // Reference images one request takes
 
-        // Rounds the requested length to one the model renders; references force 8 seconds on Veo 3
-        int SnapDuration(const String& model, int requested, bool withReferences);
+        // True for a Veo model: none of them exists any more
+        bool IsRetiredModel(const String& model);
+
+        // Rounds the requested length to a whole number of seconds from 3 to 15
+        int SnapDuration(int requested);
 
         // Returns 9:16 when requested, 16:9 otherwise
         String SnapAspectRatio(const String& requested);
 
-        // Starts the generation, polls the operation until it is done and downloads the mp4
+        // Builds the body of the request that starts a clip
+        void BuildBody(DataDocument& body, const VideoGenerateInput& input, const String& model, int seconds, const String& aspect);
+
+        // Starts the generation, waits for the clip and downloads the mp4
         Coroutine<AiBytesResult> GenerateVideo(const Ref<PipelineExecContext>& ctx, const String& apiKey, const VideoGenerateInput& input);
     }
 

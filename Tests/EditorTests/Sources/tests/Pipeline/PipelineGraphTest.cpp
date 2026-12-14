@@ -270,6 +270,9 @@ TEST(PipelineGraph, RunTargetsCoverAWholeRealPipeline)
 TEST(PipelineUtils, PrettyModelNames)
 {
     EXPECT_EQ(PipelineUtils::PrettyModelName("gemini-3.1-flash-image"), String("Gemini 3.1 Flash Image \xC2\xB7 Nano Banana 2"));
+    EXPECT_EQ(PipelineUtils::PrettyModelName("gemini-nano-banana-3"), String("Nano Banana 3"));
+    EXPECT_EQ(PipelineUtils::PrettyModelName("gemini-omni-1.2-flash"), String("Gemini Omni 1.2 Flash"));
+    EXPECT_EQ(PipelineUtils::PrettyModelName("gemini-3.8-flash-lite-tts"), String("Gemini 3.8 Flash-Lite TTS"));
     EXPECT_EQ(PipelineUtils::PrettyModelName("models/veo-3.1-fast-generate-preview"), String("Google Veo 3.1 Fast"));
     EXPECT_EQ(PipelineUtils::PrettyModelName("eleven_multilingual_v2"), String("ElevenLabs Multilingual v2"));
     EXPECT_EQ(PipelineUtils::PrettyModelName("gemini-3.5-flash"), String("Gemini 3.5 Flash"));

@@ -8,10 +8,10 @@
 
 namespace Editor
 {
-    namespace VeoProvider
+    namespace OmniProvider
     {
         static const String baseUrl = "https://generativelanguage.googleapis.com/v1beta";
-        static const float pollIntervalSeconds = 8.0f;
+        static const float pollIntervalSeconds = 5.0f;
         static const float pollTimeoutSeconds = 600.0f;
 
         static Map<String, String> KeyHeaders(const String& apiKey)
@@ -21,15 +21,14 @@ namespace Editor
             return headers;
         }
 
-        int SnapDuration(const String& model, int requested, bool withReferences)
+        bool IsRetiredModel(const String& model)
         {
-            if (model.StartsWith("veo-2"))
-                return requested <= 5 ? 5 : requested <= 6 ? 6 : 8;
+            return model.ToLowerCase().StartsWith("veo-");
+        }
 
-            if (withReferences) return 8;
-            if (requested <= 4) return 4;
-            if (requested <= 6) return 6;
-            return 8;
+        int SnapDuration(int requested)
+        {
+            return Math::Clamp(requested > 0 ? requested : 8, 3, 15);
         }
 
         String SnapAspectRatio(const String& requested)
@@ -37,126 +36,177 @@ namespace Editor
             return requested == "9:16" ? "9:16" : "16:9";
         }
 
-        static void SetInlineImage(DataValue& target, const AiImageRef& ref)
+        void BuildBody(DataDocument& body, const VideoGenerateInput& input, const String& model, int seconds, const String& aspect)
         {
-            target.SetObject();
-            target["bytesBase64Encoded"] = PipelineUtils::Base64Encode(ref.data);
-            target["mimeType"] = ref.mimeType.IsEmpty() ? String("image/png") : ref.mimeType;
+            int count = Math::Min(maxReferences, input.references.Count());
+            body.SetObject();
+            body["model"] = model;
+            auto& parts = body["input"];
+            parts.SetArray();
+            for (int i = 0; i < count; i++)
+            {
+                auto& ref = input.references[i];
+                auto& image = parts.AddElement();
+                image.SetObject();
+                image["type"] = String("image");
+                image["mime_type"] = ref.mimeType.IsEmpty() ? String("image/png") : ref.mimeType;
+                image["data"] = PipelineUtils::Base64Encode(ref.data);
+            }
+            auto& text = parts.AddElement();
+            text.SetObject();
+            text["type"] = String("text");
+            text["text"] = input.prompt;
+
+            auto& format = body["response_format"];
+            format.SetObject();
+            format["type"] = String("video");
+            format["aspect_ratio"] = aspect;
+            format["duration"] = (String)seconds + "s";
+            format["delivery"] = String("uri");
+
+            // Two pictures without a task may be read as the first and the last frame
+            if (count > 1)
+            {
+                auto& config = body["generation_config"];
+                config.SetObject();
+                auto& video = config["video_config"];
+                video.SetObject();
+                video["task"] = String("reference_to_video");
+            }
+        }
+
+        // The clip of an answer: the video block of its model output; texts collects what the model said instead
+        static const DataValue* FindClip(const DataValue& answer, String& texts)
+        {
+            auto steps = AiHttp::Member(&answer, "steps");
+            if (!steps || !steps->IsArray())
+                return nullptr;
+
+            for (auto& step : *steps)
+            {
+                auto content = AiHttp::Member(&step, "content");
+                if (AiHttp::StringOf(AiHttp::Member(&step, "type")) != "model_output" || !content || !content->IsArray())
+                    continue;
+
+                for (auto& block : *content)
+                {
+                    if (AiHttp::StringOf(AiHttp::Member(&block, "type")) == "video")
+                        return &block;
+
+                    texts += AiHttp::StringOf(AiHttp::Member(&block, "text"));
+                }
+            }
+            return nullptr;
+        }
+
+        // The id in an address such as ".../files/abc123:download?alt=media"
+        static String FileIdOf(const String& uri)
+        {
+            int at = uri.Find("files/");
+            if (at < 0)
+                return "";
+
+            int end = at + 6;
+            while (end < uri.Length() && (isalnum((unsigned char)uri[end]) || uri[end] == '-' || uri[end] == '_'))
+                end++;
+            return uri.SubStr(at + 6, end);
         }
 
         Coroutine<AiBytesResult> GenerateVideo(const Ref<PipelineExecContext>& ctx, const String& apiKey, const VideoGenerateInput& input)
         {
             AiBytesResult result;
-            if (apiKey.IsEmpty()) { result.error = "Gemini API key is not configured (Pipeline settings)"; co_return result; }
-
             String model = input.model.IsEmpty() ? defaultModel : input.model;
-            bool hasRefs = !input.references.IsEmpty();
-            int seconds = SnapDuration(model, input.durationSeconds, hasRefs);
+            if (IsRetiredModel(model))
+            {
+                result.error = model + " no longer exists: Google shut Veo down in the Gemini API on 22 October 2026. Pick Gemini Omni 1.2 Flash (" +
+                    defaultModel + ") or a Kling model in the node";
+                co_return result;
+            }
+            if (apiKey.IsEmpty()) { result.error = "Gemini API key is not configured (Pipeline settings)"; co_return result; }
+            if (input.prompt.Trimed(" \n\r\t").IsEmpty()) { result.error = "videoGen: the prompt is empty - connect a text input or type one in the node"; co_return result; }
+
+            int seconds = SnapDuration(input.durationSeconds);
             if (seconds != input.durationSeconds && ctx)
-                ctx->Log("veo: " + model + " renders " + (String)seconds + "s clips for this request (" + (String)input.durationSeconds + "s asked)");
+                ctx->Log("omni: clips are 3 to 15 s long - " + (String)input.durationSeconds + "s -> " + (String)seconds + "s");
 
             String aspect = SnapAspectRatio(input.aspectRatio);
             if (aspect != input.aspectRatio && ctx)
-                ctx->Log("veo: " + model + " renders 16:9 or 9:16 only - " + input.aspectRatio + " -> " + aspect);
+                ctx->Log("omni: 16:9 or 9:16 only - " + input.aspectRatio + " -> " + aspect);
+
+            if (input.references.Count() > maxReferences && ctx)
+                ctx->Log("omni: only the first " + (String)maxReferences + " of " + (String)input.references.Count() + " references are sent");
 
             DataDocument body;
-            body.SetObject();
-            auto& instances = body["instances"];
-            instances.SetArray();
-            auto& instance = instances.AddElement();
-            instance.SetObject();
-            instance["prompt"] = input.prompt;
-            if (hasRefs)
-            {
-                if (model.StartsWith("veo-3.1"))
-                {
-                    auto& refs = instance["referenceImages"];
-                    refs.SetArray();
-                    int count = Math::Min(3, input.references.Count());
-                    for (int i = 0; i < count; i++)
-                    {
-                        auto& item = refs.AddElement();
-                        item.SetObject();
-                        SetInlineImage(item["image"], input.references[i]);
-                        item["referenceType"] = String("asset");
-                    }
-                }
-                else
-                    SetInlineImage(instance["image"], input.references[0]);
-            }
-            auto& parameters = body["parameters"];
-            parameters.SetObject();
-            parameters["durationSeconds"] = seconds;
-            parameters["aspectRatio"] = aspect;
+            BuildBody(body, input, model, seconds, aspect);
 
-            auto request = AiHttp::MakeJsonPost(baseUrl + "/models/" + model + ":predictLongRunning", body, KeyHeaders(apiKey), 300.0f);
-            AiHttpResult start = co_await AiHttp::Send(ctx, request, "Veo start");
-            if (!start.ok)
-            {
-                result.error = AiHttp::DescribeError(start, "Veo start", model);
-                if (start.status == 400 && result.error.ToLowerCase().Contains("not supported"))
-                {
-                    result.error = model + " refused this request: " + (String)seconds + "s, " + aspect + ", " + (String)input.references.Count() +
-                        " reference image(s). Veo 3.x renders 16:9 or 9:16 and 8-second clips with references; Veo 2 renders 5, 6 or 8 seconds.";
-                }
-                co_return result;
-            }
+            auto request = AiHttp::MakeJsonPost(baseUrl + "/interactions", body, KeyHeaders(apiKey), 600.0f);
+            AiHttpResult start = co_await AiHttp::Send(ctx, request, "Omni video");
+            if (!start.ok) { result.error = AiHttp::DescribeError(start, "Omni video", model); co_return result; }
 
-            String opName = AiHttp::StringOf(AiHttp::Member(&start.json, "name"));
-            if (opName.IsEmpty()) { result.error = "Veo did not return an operation name (model " + model + ")"; co_return result; }
-            if (ctx) ctx->Log("veo: operation started (" + opName + ")");
-
-            DataDocument op;
-            op = static_cast<const DataValue&>(start.json);
+            DataDocument answer;
+            answer = static_cast<const DataValue&>(start.json);
+            String id = AiHttp::StringOf(AiHttp::Member(&answer, "id"));
             float waited = 0.0f;
-            while (!(AiHttp::Member(&op, "done") && (bool)*AiHttp::Member(&op, "done")))
+            while (AiHttp::StringOf(AiHttp::Member(&answer, "status")) == "in_progress")
             {
-                if (waited > pollTimeoutSeconds) { result.error = "Veo generation timed out after 10 min (model " + model + ")"; co_return result; }
+                if (waited > pollTimeoutSeconds) { result.error = "Video generation timed out after 10 min (model " + model + ")"; co_return result; }
                 if (ctx && ctx->IsCancelled()) { result.error = "Cancelled"; co_return result; }
 
                 co_await WaitTime(pollIntervalSeconds);
                 co_await SwitchToMain();
                 waited += pollIntervalSeconds;
 
-                auto poll = AiHttp::MakeGet(baseUrl + "/" + opName, KeyHeaders(apiKey), 60.0f);
-                AiHttpResult polled = co_await AiHttp::Send(ctx, poll, "Veo poll");
-                if (!polled.ok) { result.error = AiHttp::DescribeError(polled, "Veo poll", model); co_return result; }
-                op = static_cast<const DataValue&>(polled.json);
+                auto poll = AiHttp::MakeGet(baseUrl + "/interactions/" + id, KeyHeaders(apiKey), 60.0f);
+                AiHttpResult polled = co_await AiHttp::Send(ctx, poll, "Omni poll");
+                if (!polled.ok) { result.error = AiHttp::DescribeError(polled, "Omni poll", model); co_return result; }
+                answer = static_cast<const DataValue&>(polled.json);
             }
 
-            if (auto err = AiHttp::Member(&op, "error"))
+            String texts;
+            auto clip = FindClip(answer, texts);
+            String b64 = AiHttp::StringOf(AiHttp::Member(clip, "data"));
+            String file = FileIdOf(AiHttp::StringOf(AiHttp::Member(clip, "uri")));
+            if (b64.IsEmpty() && file.IsEmpty())
             {
-                result.error = "Veo generation failed (model " + model + "): " + AiHttp::StringOf(AiHttp::Member(err, "message"), "unknown error");
+                String said = AiHttp::StringOf(AiHttp::Member(AiHttp::Element(AiHttp::Member(&answer, "errors"), 0), "message"), texts);
+                result.error = "Gemini Omni returned no video (model " + model + ", status " +
+                    AiHttp::StringOf(AiHttp::Member(&answer, "status"), "unknown") + ")" +
+                    (said.IsEmpty() ? String() : ": " + said.SubStr(0, Math::Min(300, said.Length())));
                 co_return result;
             }
-
-            auto response = AiHttp::Member(&op, "response");
-            auto sample = AiHttp::Element(AiHttp::Member(AiHttp::Member(response, "generateVideoResponse"), "generatedSamples"), 0);
-            if (!sample)
-                sample = AiHttp::Element(AiHttp::Member(response, "generatedVideos"), 0);
-            auto video = AiHttp::Member(sample, "video");
-            if (!video)
-                video = sample;
-
-            String uri = AiHttp::StringOf(AiHttp::Member(video, "uri"));
-            String b64 = AiHttp::StringOf(AiHttp::Member(video, "bytesBase64Encoded"));
-            if (b64.IsEmpty()) b64 = AiHttp::StringOf(AiHttp::Member(video, "encodedVideo"));
 
             if (!b64.IsEmpty())
                 result.data = PipelineUtils::Base64Decode(b64);
-            else if (!uri.IsEmpty())
-            {
-                auto download = AiHttp::MakeGet(uri, KeyHeaders(apiKey), 600.0f);
-                AiHttpResult got = co_await AiHttp::Send(ctx, download, "Veo download", false);
-                if (!got.ok) { result.error = "Veo video download failed: HTTP " + (String)got.status; co_return result; }
-                result.data = got.body;
-            }
             else
             {
-                auto filtered = AiHttp::Element(AiHttp::Member(AiHttp::Member(response, "generateVideoResponse"), "raiMediaFilteredReasons"), 0);
-                if (filtered) result.error = "Veo filtered the result: " + AiHttp::StringOf(filtered);
-                else result.error = "Veo returned no video (model " + model + ")";
-                co_return result;
+                // The file is named before it can be downloaded
+                String state;
+                while (state != "ACTIVE")
+                {
+                    if (waited > pollTimeoutSeconds) { result.error = "Video generation timed out after 10 min (model " + model + ")"; co_return result; }
+                    if (ctx && ctx->IsCancelled()) { result.error = "Cancelled"; co_return result; }
+
+                    co_await WaitTime(pollIntervalSeconds);
+                    co_await SwitchToMain();
+                    waited += pollIntervalSeconds;
+
+                    auto poll = AiHttp::MakeGet(baseUrl + "/files/" + file, KeyHeaders(apiKey), 60.0f);
+                    AiHttpResult polled = co_await AiHttp::Send(ctx, poll, "Omni file");
+                    if (!polled.ok) { result.error = AiHttp::DescribeError(polled, "Omni file", model); co_return result; }
+
+                    state = AiHttp::StringOf(AiHttp::Member(&polled.json, "state"));
+                    if (state == "FAILED")
+                    {
+                        result.error = "Video generation failed (model " + model + "): " +
+                            AiHttp::StringOf(AiHttp::Member(AiHttp::Member(&polled.json, "error"), "message"), "no reason given");
+                        co_return result;
+                    }
+                }
+
+                auto download = AiHttp::MakeGet(baseUrl + "/files/" + file + ":download?alt=media", KeyHeaders(apiKey), 600.0f);
+                AiHttpResult got = co_await AiHttp::Send(ctx, download, "Omni download", false);
+                if (!got.ok) { result.error = "Video download failed: HTTP " + (String)got.status; co_return result; }
+                result.data = got.body;
             }
 
             result.ok = true;

@@ -146,7 +146,7 @@ namespace Editor
             mSchema.type = "musicGen";
             mSchema.label = "AI music";
             mSchema.category = PipelineNodeCategory::AI;
-            mSchema.description = "Generate a music clip via Google Lyria 3 - menu themes, background tracks. Text inputs are joined into the prompt.";
+            mSchema.description = "Generate a music clip via Google Lyria - menu themes, background tracks. Text inputs are joined into the prompt.";
             mSchema.inputs = { In("prompt", PipelinePortType::Text) };
             mSchema.outputs = { Out("out", PipelinePortType::Audio) };
             mSchema.addableInputs = { PipelinePortType::Text };
@@ -248,7 +248,7 @@ namespace Editor
         }
     };
 
-    // Video generation through Veo or Kling, chosen by the model name
+    // Video generation through Gemini Omni or Kling, chosen by the model name
     class VideoGenNode : public PipelineNodeBase
     {
     public:
@@ -257,7 +257,7 @@ namespace Editor
             mSchema.type = "videoGen";
             mSchema.label = "AI video gen";
             mSchema.category = PipelineNodeCategory::AI;
-            mSchema.description = "Generate a video via Google Veo or Kling. Text inputs are joined into the prompt; image inputs are references. Add extra inputs of either kind with \"+\".";
+            mSchema.description = "Generate a video via Google Gemini Omni or Kling. Text inputs are joined into the prompt; image inputs are references. Add extra inputs of either kind with \"+\".";
             mSchema.inputs = { In("prompt", PipelinePortType::Text), In("reference", PipelinePortType::Image) };
             mSchema.outputs = { Out("out", PipelinePortType::Video) };
             mSchema.addableInputs = { PipelinePortType::Text, PipelinePortType::Image };
@@ -267,7 +267,7 @@ namespace Editor
                                          const Ref<PipelineNode>& node) override
         {
             VideoGenerateInput in;
-            in.model = node->GetConfigString("model", VeoProvider::defaultModel);
+            in.model = node->GetConfigString("model", OmniProvider::defaultModel);
             Vector<String> parts = TextInputs(ctx, inputs, *node);
             parts.Add(node->GetConfigString("extraPrompt", ""));
             if (node->GetConfigBool("bgColorEnabled", false))
@@ -291,14 +291,14 @@ namespace Editor
 
             AiBytesResult r;
             if (plan.kind == AiRouteKind::AssetsLine)
-                r = co_await AssetsLineAi::GenerateVideo(ctx, kling ? "kling" : "veo", in);
+                r = co_await AssetsLineAi::GenerateVideo(ctx, kling ? "kling" : "gemini", in);
             else
             {
                 ctx->Log(AiRouter::DirectRouteLine(kling ? "Kling" : "Gemini"));
                 if (kling)
                     r = co_await KlingProvider::GenerateVideo(ctx, ctx->settings.GetKlingAccessKey(), ctx->settings.GetKlingSecretKey(), in);
                 else
-                    r = co_await VeoProvider::GenerateVideo(ctx, ctx->settings.GetGeminiKey(), in);
+                    r = co_await OmniProvider::GenerateVideo(ctx, ctx->settings.GetGeminiKey(), in);
             }
 
             if (!r.ok) co_return PipelineRunResult::Fail(r.error);

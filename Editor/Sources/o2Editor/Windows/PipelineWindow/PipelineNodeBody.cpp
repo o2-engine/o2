@@ -717,7 +717,8 @@ namespace Editor
                     PipelineUpscale::RendersLargeSizes(previous) != PipelineUpscale::RendersLargeSizes(id);
                 bool alphaRows = key == "model" &&
                     PipelineTransparency::SupportsNativeTransparency(previous) != PipelineTransparency::SupportsNativeTransparency(id);
-                if (alphaRows || upscaleNote)
+                bool retiredNote = OmniProvider::IsRetiredModel(previous) != OmniProvider::IsRetiredModel(id);
+                if (alphaRows || upscaleNote || retiredNote)
                     self->RebuildBodyKeepingArea();
                 else
                     SetModelFieldValue(weakField.Lock(), id, kind);

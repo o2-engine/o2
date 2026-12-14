@@ -180,8 +180,10 @@ namespace
             graph.id = "uitest-pairs";
             auto node = PipelineNodeRegistry::CreateNode(type, Vec2F(0, 0));
             node->size = Vec2F(width, 0.0f);
-            // A new extract node starts on AssetsLine's defaults (transparent, keyed by chroma, Nano Banana 2): these
-            // cards check the local methods on a node set up the old way
+            // A new node starts on a model that draws the alpha itself, an extract node also transparent and keyed by
+            // chroma: these cards check the local methods on a node set up the old way
+            if (type == "nanoBananaGen" || type == "imageEdit" || type == "aiRemoveBg")
+                node->SetConfigString("model", "gemini-3.1-flash-image");
             if (type == "imageExtract")
             {
                 for (auto key : { "model", "prompt", "transparentBg", "transparentMode" })

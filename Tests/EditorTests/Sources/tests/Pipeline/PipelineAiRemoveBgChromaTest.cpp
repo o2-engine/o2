@@ -69,7 +69,10 @@ namespace
 TEST(PipelineAiRemoveBgChroma, TheNodeIsAChromaNodeLikeTheWebs)
 {
     auto node = PipelineNodeRegistry::CreateNode("aiRemoveBg", Vec2F());
-    EXPECT_TRUE(PipelineTransparency::UsesChromaPostStep(*node)) << "a new node: chroma with a model that draws no alpha";
+    EXPECT_FALSE(PipelineTransparency::UsesChromaPostStep(*node)) << "a new node starts on a model that renders the alpha itself";
+
+    node->SetConfigString("model", "gemini-3.1-flash-image");
+    EXPECT_TRUE(PipelineTransparency::UsesChromaPostStep(*node)) << "chroma with a model that draws no alpha";
     EXPECT_TRUE(PipelineTransparency::AnyChromaPostStep(*node));
 
     node->SetConfigString("transparentMode", "twoPass");
@@ -87,6 +90,7 @@ TEST(PipelineAiRemoveBgChroma, TheNodeIsAChromaNodeLikeTheWebs)
 TEST(PipelineAiRemoveBgChroma, TheCutSettingsStayOutOfTheStoredRendersKey)
 {
     auto node = PipelineNodeRegistry::CreateNode("aiRemoveBg", Vec2F());
+    node->SetConfigString("model", "gemini-3.1-flash-image");
     String chroma = PipelineExecutor::ContentSignature(*node, {}, -1);
     node->SetConfigNumber("chromaTolerance", 55.0f);
     node->SetConfigNumber("chromaSpill", 10.0f);
@@ -111,6 +115,7 @@ TEST(PipelineAiRemoveBgChroma, TheExecutorCachesTheRawRenderAndCutsItOnce)
     auto source = PipelineNodeRegistry::CreateNode("sourceImage", Vec2F());
     source->SetConfigString("uploadId", "removebg.png");
     auto removeBg = PipelineNodeRegistry::CreateNode("aiRemoveBg", Vec2F(300, 0));
+    removeBg->SetConfigString("model", "gemini-3.1-flash-image");
     graph.nodes = { source, removeBg };
 
     auto edge = mmake<PipelineEdge>();

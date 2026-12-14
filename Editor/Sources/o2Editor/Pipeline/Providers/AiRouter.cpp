@@ -286,7 +286,7 @@ namespace Editor::AiRouter
         else if (route.provider == AiProvider::OpenAi)
             result = co_await OpenAiProvider::GenerateImage(ctx, keys.openAi, route.model, prompt, references, seed, transparentBackground, options);
         else
-            result = co_await GeminiProvider::GenerateImage(ctx, keys.gemini, route.model, prompt, references, seed, options);
+            result = co_await GeminiProvider::GenerateImage(ctx, keys.gemini, route.model, prompt, references, seed, transparentBackground, options);
         co_return result;
     }
 }

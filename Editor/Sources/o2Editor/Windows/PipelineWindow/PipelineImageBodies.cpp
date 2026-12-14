@@ -50,10 +50,11 @@ namespace Editor
     const Vector<String>& PipelineImageModelPresets()
     {
         static const Vector<String> presets = {
-            "gemini-3.1-flash-image", "gemini-3-pro-image", "gemini-3-pro-image-preview", "gemini-2.5-flash-image",
-            "gemini-2.5-flash-image-preview", "imagen-4.0-generate-001", "imagen-3.0-generate-001",
+            "gemini-nano-banana-3", "gemini-3.1-flash-image", "gemini-nano-banana-2.1", "gemini-3.1-flash-lite-image",
+            "gemini-3-pro-image", "gemini-2.5-flash-image",
             "gpt-image-2.5-sunburst", "gpt-image-2.5-flare", "gpt-image-2", "gpt-image-1.5", "gpt-image-1", "gpt-image-1-mini",
-            "google/gemini-3.1-flash-image", "google/gemini-3-pro-image", "google/gemini-2.5-flash-image",
+            "google/gemini-nano-banana-3", "google/gemini-nano-banana-2.1", "google/gemini-3.1-flash-image",
+            "google/gemini-3-pro-image", "google/gemini-2.5-flash-image",
             "openai/gpt-5.4-image-2", "openai/gpt-5-image", "openai/gpt-5-image-mini",
             "openai/gpt-image-2.5-sunburst", "openai/gpt-image-2.5-flare", "openai/gpt-image-1"
         };

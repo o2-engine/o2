@@ -48,8 +48,8 @@ namespace Editor
         // Returns the smallest output resolution whose long side covers the length: 1K, 2K or 4K
         String RenderSizeFor(float longSide);
 
-        // Returns true for the image models that render 2K / 4K themselves: the Gemini 3 image models, directly or
-        // through OpenRouter
+        // Returns true for the image models that render 2K / 4K themselves: the Gemini 3 image models and Nano Banana 2.1 / 3,
+        // directly or through OpenRouter. Gemini 3.1 Flash-Lite Image is not one of them, it renders 1K only
         bool RendersLargeSizes(const String& model);
 
         // Returns the prompt of the upscale call

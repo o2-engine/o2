@@ -539,6 +539,9 @@ namespace Editor::PipelineUtils
     {
         // The same names AssetsLine shows, so a pipeline reads the same in both editors
         static const Map<String, String> known = {
+            { "gemini-nano-banana-3", "Nano Banana 3" },
+            { "gemini-nano-banana-2.1", "Nano Banana 2.1" },
+            { "gemini-3.1-flash-lite-image", "Gemini 3.1 Flash Lite Image \xC2\xB7 Nano Banana 2 Lite" },
             { "gemini-3.1-flash-image", "Gemini 3.1 Flash Image \xC2\xB7 Nano Banana 2" },
             { "gemini-3-pro-image", "Gemini 3 Pro Image \xC2\xB7 Nano Banana Pro" },
             { "gemini-3-pro-image-preview", "Gemini 3 Pro Image \xC2\xB7 preview" },
@@ -548,6 +551,9 @@ namespace Editor::PipelineUtils
             { "imagen-3.0-generate-001", "Imagen 3.0" },
             { "gemini-pro-latest", "Gemini Pro \xC2\xB7 latest" },
             { "gemini-flash-latest", "Gemini Flash \xC2\xB7 latest" },
+            { "gemini-omni-1.2-flash", "Gemini Omni 1.2 Flash" },
+            { "gemini-omni-1.1-flash", "Gemini Omni 1.1 Flash" },
+            // Shut down by Google; a node that still names one shows what it was
             { "veo-3.1-generate-preview", "Google Veo 3.1" },
             { "veo-3.1-fast-generate-preview", "Google Veo 3.1 Fast" },
             { "veo-3.0-generate-001", "Google Veo 3" },
@@ -559,7 +565,10 @@ namespace Editor::PipelineUtils
             { "kling-v2-master", "Kling 2.0 Master" },
             { "kling-v1-6", "Kling 1.6 \xC2\xB7 multi-ref" },
             { "lyria-3-clip-preview", "Lyria 3 \xC2\xB7 30 s clip" },
+            { "lyria-3.5", "Lyria 3.5 \xC2\xB7 full track" },
             { "lyria-3-pro-preview", "Lyria 3 Pro \xC2\xB7 full track" },
+            { "gemini-3.8-flash-tts", "Gemini 3.8 Flash TTS" },
+            { "gemini-3.8-flash-lite-tts", "Gemini 3.8 Flash-Lite TTS" },
             { "gemini-2.5-flash-preview-tts", "Gemini 2.5 Flash TTS" },
             { "gemini-2.5-pro-preview-tts", "Gemini 2.5 Pro TTS" },
             { "gemini-3.1-flash-tts-preview", "Gemini 3.1 Flash TTS" },
@@ -589,6 +598,8 @@ namespace Editor::PipelineUtils
             { "meta-llama/llama-4-maverick", "Meta: Llama 4 Maverick \xC2\xB7 OpenRouter" },
             { "mistralai/mistral-large-2512", "Mistral: Large 2512 \xC2\xB7 OpenRouter" },
             { "qwen/qwen3.7-plus", "Qwen: Qwen3.7 Plus \xC2\xB7 OpenRouter" },
+            { "google/gemini-nano-banana-3", "Google: Nano Banana 3 \xC2\xB7 OpenRouter" },
+            { "google/gemini-nano-banana-2.1", "Google: Nano Banana 2.1 \xC2\xB7 OpenRouter" },
             { "google/gemini-3.1-flash-image", "Google: Nano Banana 2 \xC2\xB7 OpenRouter" },
             { "google/gemini-3-pro-image", "Google: Nano Banana Pro \xC2\xB7 OpenRouter" },
             { "google/gemini-2.5-flash-image", "Google: Nano Banana \xC2\xB7 OpenRouter" },

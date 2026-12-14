@@ -173,7 +173,9 @@ TEST(PipelineUiNodes, SchemasAsAssetsLine)
     EXPECT_EQ(styleNode->GetConfigNumber("size"), 64.0f);
     EXPECT_EQ(PipelineNodeRegistry::CreateNode("uiLayout", Vec2F())->GetConfigString("agentModel"), "gpt-6.1-sol");
     auto extract = PipelineNodeRegistry::CreateNode("imageExtract", Vec2F());
-    EXPECT_EQ(extract->GetConfigString("model"), "gemini-3.1-flash-image");
+    EXPECT_EQ(extract->GetConfigString("model"), "gemini-nano-banana-3");
+    for (auto type : { "nanoBananaGen", "imageEdit", "aiRemoveBg", "aiUpscale" })
+        EXPECT_EQ(PipelineNodeRegistry::CreateNode(type, Vec2F())->GetConfigString("model"), "gemini-nano-banana-3") << type;
     EXPECT_TRUE(extract->GetConfigBool("transparentBg"));
     EXPECT_EQ(extract->GetConfigString("transparentMode"), "chroma");
 

@@ -81,8 +81,7 @@ namespace Editor
         // auto-split names such a part "bg_..." and turns its transparency off; the extraction recognises it by both
         bool IsBackgroundPart(const String& name, bool transparent);
 
-        extern const char* autoSplitDefaultModel;    // The vision model the auto-split asks when the node names none
-        extern const char* extractDefaultImageModel; // The image model a new extract node cuts its parts with
+        extern const char* autoSplitDefaultModel; // The vision model the auto-split asks when the node names none
 
         // How the auto-split asks for boxes: Gemini's box_2d grid, or pixels of the w x h picture it is sent
         struct SplitFrame
