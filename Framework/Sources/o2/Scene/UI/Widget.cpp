@@ -259,7 +259,7 @@ namespace o2
         PROFILE_SAMPLE_FUNC();
         PROFILE_INFO(mName);
 
-        // A switched-off subtree is skipped whole: its widgets do nothing in Update anyway
+        // A switched-off subtree of children is skipped whole
         for (auto& child : mChildren)
         {
             if (child->mResEnabledInHierarchy)
@@ -269,11 +269,9 @@ namespace o2
         RectF childrenWorldRect = GetLayoutData().mChildrenWorldRect;
         GetLayoutData().mChildrenWorldRect = GetLayoutData().mWorldBox.ToRect();
 
+        // The widget's own parts run while hidden: an auto-hidden scroll bar still carries the wheel to its area
         for (auto& child : mInternalWidgets)
-        {
-            if (child->mResEnabledInHierarchy)
-                child->Update(dt);
-        }
+            child->Update(dt);
 
         GetLayoutData().mChildrenWorldRect = childrenWorldRect;
 
