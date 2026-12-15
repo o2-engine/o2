@@ -489,9 +489,12 @@ namespace Editor
 
     void TreeWindow::OnContextDeletePressed()
     {
-        o2EditorPropertiesWindow.SetTarget(nullptr);
-
         auto selectedObjects = o2EditorSceneScreen.GetTopSelectedObjects();
+        selectedObjects.RemoveAll([](auto& object) { return !object->IsSupportsDeleting(); });
+        if (selectedObjects.IsEmpty())
+            return;
+
+        o2EditorPropertiesWindow.SetTarget(nullptr);
         o2EditorSceneScreen.ClearSelectionWithoutAction();
 
         auto action = mmake<DeleteAction>(selectedObjects);
@@ -505,7 +508,11 @@ namespace Editor
     {
         ForcePopEditorScopeOnStack scope;
 
+        // What the editor can't delete it can't make either: the layers of a widget, the objects of a component
         auto selectedObjects = o2EditorSceneScreen.GetTopSelectedObjects();
+        selectedObjects.RemoveAll([](auto& object) { return !object->IsSupportsDeleting(); });
+        if (selectedObjects.IsEmpty())
+            return;
 
         Vector<Ref<SceneEditableObject>> newObjects;
         Map<Ref<SceneEditableObject>, Vector<Ref<SceneEditableObject>>> byParent;

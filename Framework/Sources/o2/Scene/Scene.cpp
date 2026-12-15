@@ -1025,6 +1025,11 @@ namespace o2
         mChangedObjects.Add(WeakRef<SceneEditableObject>(object));
     }
 
+    void Scene::OnEditableChildrenChanged(const Ref<SceneEditableObject>& object)
+    {
+        onEditableChildrenChanged(object);
+    }
+
     void Scene::OnObjectDrawn(const Ref<SceneEditableObject>& object)
     {
         if (mIsDrawingScene)

@@ -25,6 +25,9 @@ namespace Editor
         Function<void()> onTransformEnd;   // Called when transform ends
 
     public:
+        // Returns is any of the objects supports transforming; the others are skipped by the 3D handles and frames
+        static bool HasTransformable(const Vector<Ref<SceneEditableObject>>& objects);
+
         // Returns average world position of objects; actors contribute full 3D position, others their plane pivot
         static Vec3F GetSelectionCenter3D(const Vector<Ref<SceneEditableObject>>& objects);
 
@@ -74,6 +77,7 @@ END_META;
 CLASS_METHODS_META(Editor::ITransformTool)
 {
 
+    FUNCTION().PUBLIC().SIGNATURE_STATIC(bool, HasTransformable, const Vector<Ref<SceneEditableObject>>&);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(Vec3F, GetSelectionCenter3D, const Vector<Ref<SceneEditableObject>>&);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(Quat, GetSelectionFrameRotation3D, const Vector<Ref<SceneEditableObject>>&);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(bool, GetObjectBounds3D, const Ref<SceneEditableObject>&, o2::AABB&);

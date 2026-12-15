@@ -53,6 +53,41 @@ anything of it is selected. Gizmos are implemented for colliders (2D and 3D),
 joints (`IJoint`, `IJoint3D`) and `o2::CameraActor` (perspective frustum or view rectangle). The
 control panel is described in [editor scene](/Docs/en/Editor/Scene/scene.md).
 
+### Component's own objects in the tree, o2::IEditableChildrenProvider
+In the editor build a component can show objects of its own that are not actors (the parts of a generated
+level, the nodes of a graph) in the editor's tree, under its actor after its child actors. The component also
+derives from `o2::IEditableChildrenProvider` and returns them from `GetEditableChildren()`; every object is a
+`SceneEditableObject` that returns its own children, its parent (another such object or the actor) and a
+unique `GetID()`. The component keeps the objects alive while they are shown, since the tree keeps plain
+pointers to them, and calls `o2Scene.OnEditableChildrenChanged(actor)` when they appear, go or change their
+state: the tree rebuilds the actor's subtree with the next frame (safe to call in an update).
+
+A selected object shows its public fields in the Properties window; the window reads them every few frames,
+so fields the component refreshes show a live state. Edits of such objects are not undone and are not saved:
+treat the fields as read only. `IsEnabled()` dims the row; `CanBeParentedTo` returning false keeps actors from
+being dropped into the objects. The gizmos of a selected object are drawn by its `DrawSelectedGizmos()`
+through `o2Gizmos`, in world coordinates; the move, rotate, scale and frame tools skip objects whose
+`IsSupportsTransforming()` is false.
+
+<details>
+<summary>Example</summary>
+
+```cpp
+class Board: public Component, public IEditableChildrenProvider
+{
+#if IS_EDITOR
+public:
+    Vector<Ref<SceneEditableObject>> GetEditableChildren() const override { return mCells; }
+
+private:
+    Vector<Ref<SceneEditableObject>> mCells; // made when the board is built
+
+    void OnBoardRebuilt() { o2Scene.OnEditableChildrenChanged(DynamicCast<SceneEditableObject>(GetActor())); }
+#endif
+};
+```
+</details>
+
 ### Drawable objects, o2::ISceneDrawable
 This interface marks an object as able to draw on the scene; `o2::Actor` derives from it. It defines the layer and the drawing depth `drawDepth`. The higher the depth, the later the object is drawn within its layer.
 

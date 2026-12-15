@@ -153,6 +153,10 @@ namespace o2
         // Called when parent changed
         virtual void OnEditableParentChanged(const Ref<SceneEditableObject>& oldParent);
 
+        // Draws the gizmos of the selected object through o2Gizmos in world coordinates; actors draw theirs from
+        // their components instead
+        virtual void DrawSelectedGizmos() {}
+
         // Called before making prototype from this object
         virtual void BeginMakePrototype() const {}
 
@@ -233,6 +237,7 @@ CLASS_METHODS_META(o2::SceneEditableObject)
     FUNCTION().PUBLIC().SIGNATURE(void, OnNameChanged);
     FUNCTION().PUBLIC().SIGNATURE(void, OnChildrenChanged);
     FUNCTION().PUBLIC().SIGNATURE(void, OnEditableParentChanged, const Ref<SceneEditableObject>&);
+    FUNCTION().PUBLIC().SIGNATURE(void, DrawSelectedGizmos);
     FUNCTION().PUBLIC().SIGNATURE(void, BeginMakePrototype);
     FUNCTION().PUBLIC().SIGNATURE(void, BeginInstantiatePrototype);
     FUNCTION().PROTECTED().SIGNATURE(void, GetDifferences, ActorDifferences&);

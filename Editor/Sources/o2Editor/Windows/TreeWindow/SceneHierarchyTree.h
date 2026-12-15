@@ -98,6 +98,9 @@ namespace Editor
         // Returns name color for prototype nesting level
         static Color4 GetPrototypeLevelColor(int level);
 
+        // Returns can the objects be dropped into the parent; null parent is the scene root
+        static bool CanReparent(const Vector<Ref<SceneEditableObject>>& objects, const Ref<SceneEditableObject>& newParent);
+
         SERIALIZABLE(SceneHierarchyTree);
         CLONEABLE_REF(SceneHierarchyTree);
 
@@ -152,6 +155,9 @@ namespace Editor
 
         // Called when object was changed
         void OnObjectChanged(const Ref<SceneEditableObject>& object);
+
+        // Called when the children of the object have changed: the nodes are rebuilt with the next update
+        void OnObjectChildrenChanged(const Ref<SceneEditableObject>& object);
 
         // Called when enable objects toggle group released
         void EnableObjectsGroupReleased(bool value);
@@ -299,6 +305,7 @@ CLASS_METHODS_META(Editor::SceneHierarchyTree)
     FUNCTION().PUBLIC().SIGNATURE_STATIC(String, GetCreateMenuCategory);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(int, GetPrototypeLevel, const Ref<SceneEditableObject>&);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(Color4, GetPrototypeLevelColor, int);
+    FUNCTION().PUBLIC().SIGNATURE_STATIC(bool, CanReparent, const Vector<Ref<SceneEditableObject>>&, const Ref<SceneEditableObject>&);
     FUNCTION().PROTECTED().SIGNATURE(void, Initialize);
     FUNCTION().PROTECTED().SIGNATURE(void, UpdateVisibleNodes);
     FUNCTION().PROTECTED().SIGNATURE(Ref<TreeNode>, CreateTreeNodeWidget);
@@ -312,6 +319,7 @@ CLASS_METHODS_META(Editor::SceneHierarchyTree)
     FUNCTION().PROTECTED().SIGNATURE(void, OnObjectDestroing, const Ref<SceneEditableObject>&);
     FUNCTION().PROTECTED().SIGNATURE(void, OnObjectsChanged, const Vector<Ref<SceneEditableObject>>&);
     FUNCTION().PROTECTED().SIGNATURE(void, OnObjectChanged, const Ref<SceneEditableObject>&);
+    FUNCTION().PROTECTED().SIGNATURE(void, OnObjectChildrenChanged, const Ref<SceneEditableObject>&);
     FUNCTION().PROTECTED().SIGNATURE(void, EnableObjectsGroupReleased, bool);
     FUNCTION().PROTECTED().SIGNATURE(void, LockObjectsGroupReleased, bool);
     FUNCTION().PROTECTED().SIGNATURE(void, OnNodesSelectionChanged, Vector<void*>);
