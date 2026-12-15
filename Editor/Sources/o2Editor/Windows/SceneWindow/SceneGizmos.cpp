@@ -69,6 +69,8 @@ namespace Editor
         {
             if (auto actor = DynamicCast<Actor>(object))
                 DrawActorGizmos(actor);
+            else
+                object->DrawSelectedGizmos();
         }
 
         o2Gizmos.ResetProjection();

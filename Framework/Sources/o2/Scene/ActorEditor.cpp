@@ -6,6 +6,7 @@
 #include "o2/Scene/Scene.h"
 #include "o2/Utils/Editor/ActorDifferences.h"
 #include "o2/Utils/Editor/Attributes/PrototypeDeltaSearchAttribute.h"
+#include "o2/Utils/Editor/IEditableChildrenProvider.h"
 #include "o2/Utils/Serialization/Serializable.h"
 
 #if IS_EDITOR
@@ -302,7 +303,8 @@ namespace o2
     {
         if (auto actor = DynamicCast<Actor>(object))
         {
-            if (idx >= 0)
+            // The objects of the components follow the child actors: an index past them puts the actor last
+            if (idx >= 0 && idx < mChildren.Count())
                 AddChild(actor, idx);
             else
                 AddChild(actor);
@@ -319,6 +321,12 @@ namespace o2
         Vector<Ref<SceneEditableObject>> res;
         for (auto& child : mChildren) {
             res.Add(DynamicCast<SceneEditableObject>(child));
+        }
+
+        for (auto& component : mComponents)
+        {
+            if (auto provider = dynamic_cast<IEditableChildrenProvider*>(component.Get()))
+                res.Add(provider->GetEditableChildren());
         }
 
         return res;

@@ -63,7 +63,7 @@ namespace Editor
 
         // Rings are drawn in the scene pass, so a hover change needs a redraw
         if (is3DMode && mToolEnabled && mPressedRing3D < 0 &&
-            !o2EditorSceneScreen.GetSelectedObjects().IsEmpty())
+            HasTransformable(o2EditorSceneScreen.GetSelectedObjects()))
         {
             int hoveredRing = PickRing3D(o2Input.GetCursorPos());
             if (hoveredRing != mHoveredRing3D)
@@ -79,7 +79,7 @@ namespace Editor
         ITransformTool::DrawScene();
 
         if (!SceneEditScreen::IsSingletonInitialzed() || !o2EditorSceneScreen.IsView3DMode() ||
-            o2EditorSceneScreen.GetSelectedObjects().IsEmpty())
+            !HasTransformable(o2EditorSceneScreen.GetSelectedObjects()))
         {
             return;
         }
@@ -122,18 +122,21 @@ namespace Editor
         {
             if (is3DMode)
             {
-                UpdateRings3D();
-
-                for (int axis = 0; axis < 3; axis++)
+                if (HasTransformable(o2EditorSceneScreen.GetSelectedObjects()))
                 {
-                    Color4 color = SceneDragHandle3D::GetAxisColor(axis);
-                    if (mPressedRing3D >= 0 && mPressedRing3D != axis)
-                        color.a = 60;
+                    UpdateRings3D();
 
-                    o2Render.DrawAALine(mRingPoints3D[axis], color);
+                    for (int axis = 0; axis < 3; axis++)
+                    {
+                        Color4 color = SceneDragHandle3D::GetAxisColor(axis);
+                        if (mPressedRing3D >= 0 && mPressedRing3D != axis)
+                            color.a = 60;
+
+                        o2Render.DrawAALine(mRingPoints3D[axis], color);
+                    }
+
+                    DrawAngle3D();
                 }
-
-                DrawAngle3D();
             }
             else
             {
@@ -557,7 +560,7 @@ namespace Editor
 
         if (o2EditorSceneScreen.IsView3DMode())
         {
-            if (!o2EditorSceneScreen.GetSelectedObjects().IsEmpty())
+            if (HasTransformable(o2EditorSceneScreen.GetSelectedObjects()))
             {
                 UpdateRings3D();
 

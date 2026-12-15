@@ -20,6 +20,11 @@ Names of prototype objects are colored. All objects of one prototype instance sh
 
 Actors can be moved via drag'n'drop. Press the mouse on the desired actor (or several) and start moving. Release the mouse over the target place.
 
+A component may show objects of its own under its actor, after the child actors (see
+[component's own objects](/Docs/en/Architecture/HighLevel/scene.md)): for example the parts of a level the
+component generates. A selected one shows its state in the Properties window, read only; such objects can't be
+dragged, deleted or have actors dropped into them. Objects out of play are dimmed.
+
 <img src="tree_context.png" width="20%">
 
 Right-clicking opens the context menu. It lists hotkeys for the available actions. For them to work, the Tree or Scene window must be focused. When focused, the selected actors are highlighted in green, otherwise in gray.

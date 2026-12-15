@@ -294,6 +294,7 @@ namespace o2
         Function<void(const Ref<SceneEditableObject>&)> onLockChanged;              // Actor locking change
         Function<void(const Ref<SceneEditableObject>&)> onNameChanged;              // Actor name changing event
         Function<void(const Ref<SceneEditableObject>&)> onChildrenHierarchyChanged; // Actor childs hierarchy change event
+        Function<void(const Ref<SceneEditableObject>&)> onEditableChildrenChanged;  // Objects of the components of an actor changed
 
         Function<void(const Vector<Ref<SceneEditableObject>>&)> onObjectsChanged; // Actors some change event
 
@@ -362,6 +363,10 @@ namespace o2
 
         // Called when object was changed
         void OnObjectChanged(const Ref<SceneEditableObject>& object);
+
+        // Called when the children of the object in the editor's tree have changed apart from its child actors: the
+        // objects of an IEditableChildrenProvider component appeared, went or changed their state. Safe in an update
+        void OnEditableChildrenChanged(const Ref<SceneEditableObject>& object);
 
         // Called when object was drawn 
         void OnObjectDrawn(const Ref<SceneEditableObject>& object);
@@ -473,6 +478,7 @@ CLASS_FIELDS_META(o2::Scene)
     FIELD().PUBLIC().NAME(onLockChanged);
     FIELD().PUBLIC().NAME(onNameChanged);
     FIELD().PUBLIC().NAME(onChildrenHierarchyChanged);
+    FIELD().PUBLIC().NAME(onEditableChildrenChanged);
     FIELD().PUBLIC().NAME(onObjectsChanged);
     FIELD().PUBLIC().NAME(onLayersListChanged);
     FIELD().PROTECTED().NAME(mPrototypeLinksCache);
@@ -580,6 +586,7 @@ CLASS_METHODS_META(o2::Scene)
     FUNCTION().PUBLIC().SIGNATURE(void, OnObjectAddToScene, const Ref<SceneEditableObject>&);
     FUNCTION().PUBLIC().SIGNATURE(void, OnObjectRemoveFromScene, const Ref<SceneEditableObject>&);
     FUNCTION().PUBLIC().SIGNATURE(void, OnObjectChanged, const Ref<SceneEditableObject>&);
+    FUNCTION().PUBLIC().SIGNATURE(void, OnEditableChildrenChanged, const Ref<SceneEditableObject>&);
     FUNCTION().PUBLIC().SIGNATURE(void, OnObjectDrawn, const Ref<SceneEditableObject>&);
     FUNCTION().PUBLIC().SIGNATURE(void, OnActorWithPrototypeCreated, const Ref<Actor>&);
     FUNCTION().PUBLIC().SIGNATURE(void, OnActorLinkedToPrototype, AssetRef<ActorAsset>&, const Ref<Actor>&);

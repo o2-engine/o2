@@ -67,21 +67,29 @@ namespace Editor
         }
     }
 
+    bool ITransformTool::HasTransformable(const Vector<Ref<SceneEditableObject>>& objects)
+    {
+        return objects.Any([](auto& object) { return object->IsSupportsTransforming(); });
+    }
+
     Vec3F ITransformTool::GetSelectionCenter3D(const Vector<Ref<SceneEditableObject>>& objects)
     {
-        if (objects.IsEmpty())
-            return Vec3F();
-
         Vec3F sum;
+        int count = 0;
         for (auto& object : objects)
         {
+            if (!object->IsSupportsTransforming())
+                continue;
+
             if (auto actor = DynamicCast<Actor>(object))
                 sum += actor->transform->GetWorldPosition();
             else
                 sum += Vec3F(object->GetPivot(), 0.0f);
+
+            count++;
         }
 
-        return sum/(float)objects.Count();
+        return count > 0 ? sum/(float)count : Vec3F();
     }
 
     Quat ITransformTool::GetSelectionFrameRotation3D(const Vector<Ref<SceneEditableObject>>& objects)
@@ -110,6 +118,9 @@ namespace Editor
     bool ITransformTool::GetObjectBoundsInFrame3D(const Ref<SceneEditableObject>& object, const Quat& frameRotation,
                                                   o2::AABB& bounds)
     {
+        if (!object->IsSupportsTransforming())
+            return false;
+
         Vector<Vec3F> corners;
         if (!CollectObjectWorldCorners(object, corners) || corners.IsEmpty())
             return false;

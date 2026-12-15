@@ -78,6 +78,8 @@ namespace Editor
         o2Scene.onNameChanged += updateTreeNode;
         o2Scene.onChildrenHierarchyChanged += updateTreeNode;
 
+        o2Scene.onEditableChildrenChanged += THIS_FUNC(OnObjectChildrenChanged);
+
         mAttachedToSceneEvents = true;
     }
 
@@ -95,6 +97,8 @@ namespace Editor
             o2Scene.onLockChanged -= updateTreeNode;
             o2Scene.onNameChanged -= updateTreeNode;
             o2Scene.onChildrenHierarchyChanged -= updateTreeNode;
+
+            o2Scene.onEditableChildrenChanged -= THIS_FUNC(OnObjectChildrenChanged);
         }
     }
 
@@ -310,12 +314,25 @@ namespace Editor
         auto prevEditableObject = Ref((SceneEditableObject*)prevObject);
         auto editableObjects = objects.Convert<Ref<SceneEditableObject>>([](void* x) { return Ref((SceneEditableObject*)x); });
 
+        if (!CanReparent(editableObjects, newParentEditableObject))
+        {
+            UpdateNodesView();
+            return;
+        }
+
         auto action = mmake<ReparentAction>(editableObjects);
         action->ObjectsReparented(newParentEditableObject, prevEditableObject);
         action->Redo();
         o2EditorSceneWindow.DoneAction(action);
 
         Tree::OnDraggedObjects(objects, newParent, prevObject);
+    }
+
+    bool SceneHierarchyTree::CanReparent(const Vector<Ref<SceneEditableObject>>& objects,
+                                         const Ref<SceneEditableObject>& newParent)
+    {
+        const Type& parentType = newParent ? newParent->GetType() : TypeOf(Actor);
+        return !objects.Any([&](auto& object) { return !object->CanBeParentedTo(parentType); });
     }
 
     void SceneHierarchyTree::EnableObjectsGroupReleased(bool value)
@@ -444,6 +461,11 @@ namespace Editor
     void SceneHierarchyTree::OnObjectChanged(const Ref<SceneEditableObject>& object)
     {
         Tree::OnObjectsChanged({ object.Get() });
+    }
+
+    void SceneHierarchyTree::OnObjectChildrenChanged(const Ref<SceneEditableObject>& object)
+    {
+        Tree::OnObjectCreated(nullptr, object.Get());
     }
 
     SceneHierarchyTreeNode::SceneHierarchyTreeNode(RefCounter* refCounter) :

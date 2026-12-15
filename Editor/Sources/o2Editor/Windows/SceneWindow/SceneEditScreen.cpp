@@ -1240,6 +1240,9 @@ namespace Editor
 
     void SceneEditScreen::DrawObjectSelection(const Ref<SceneEditableObject>& object, const Color4& color)
     {
+        if (!object->IsSupportsTransforming())
+            return;
+
         o2Render.DrawAABasis(object->GetTransform(), color, color, color);
         // 
         //     auto bs = actor->transform->GetWorldNonSizedBasis();

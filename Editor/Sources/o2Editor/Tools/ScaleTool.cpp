@@ -152,7 +152,7 @@ namespace Editor
         bool is3DMode = SceneEditScreen::IsSingletonInitialzed() && o2EditorSceneScreen.IsView3DMode();
 
         bool enable2D = mToolEnabled && !is3DMode;
-        bool enable3D = mToolEnabled && is3DMode && !o2EditorSceneScreen.GetSelectedObjects().IsEmpty();
+        bool enable3D = mToolEnabled && is3DMode && HasTransformable(o2EditorSceneScreen.GetSelectedObjects());
 
         if (mHorDragHandle->IsEnabled() != enable2D)
         {
