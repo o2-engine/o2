@@ -65,7 +65,7 @@ namespace Editor::Tests
             doc.LoadFromFile(AssetsRoot() + path + ".meta");
             auto value = doc.FindMember("Value");
             auto pack = value ? value->FindMember("mPack") : nullptr;
-            return pack ? (o2::String)*pack : o2::String("<none>");
+            return pack ? o2::String(pack->GetString()) : o2::String("<none>");
         }
     };
 }
