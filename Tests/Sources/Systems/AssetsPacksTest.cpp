@@ -46,7 +46,7 @@ namespace
         void WriteFile(const fs::path& file, const std::string& text)
         {
             fs::create_directories(file.parent_path());
-            std::ofstream(file) << text;
+            std::ofstream(file, std::ios::binary) << text;
             mWriteTime += std::chrono::seconds(2);
             fs::last_write_time(file, mWriteTime);
         }
@@ -487,29 +487,33 @@ TEST_F(AssetsPacksSplitFixture, DataFilesAreBuiltWithoutSpaces)
 
 TEST(AssetsPacks, ReferenceToAnAssetOfAPackNotHereStaysEmptyUntilItComes)
 {
-    const AssetInfo* chosen = nullptr;
-    for (auto& weak : o2Assets.GetAssetsTree().allAssets)
-    {
-        auto info = weak.Lock();
-        if (info && info->meta && info->meta->GetAssetType() == &TypeOf(DataAsset) &&
-            o2FileSystem.IsFileExist(o2Assets.GetBuiltAssetsPath() + info->path) && !o2Assets.IsAssetCached(info->meta->ID()))
-        {
-            chosen = info.Get();
-            break;
-        }
-    }
-    ASSERT_TRUE(chosen) << "the tests' assets have no data asset";
-    UID id = chosen->meta->ID();
-    String path = chosen->path;
-
     UID tempId;
     tempId.Randomize();
-    fs::path temp = fs::temp_directory_path()/("o2test_pending_" + std::string((String)tempId) + ".json");
+    std::string tag = "o2test_pending_" + std::string((String)tempId);
+
+    Ref<AssetMeta> meta;
+    {
+        auto asset = mmake<DataAsset>();
+        meta = asset->GetMeta()->CloneAsRef<AssetMeta>();
+    }
+    o2Assets.ForgetCachedAssets({ meta->ID() });
+    auto info = mmake<AssetInfo>(meta);
+    info->path = String(tag.c_str()) + ".json";
+    auto& tree = const_cast<AssetsTree&>(o2Assets.GetAssetsTree());
+    tree.AddAsset(info);
+    UID id = meta->ID();
+    String path = info->path;
+    ASSERT_FALSE(o2Assets.IsAssetCached(id));
+
+    fs::path temp = fs::temp_directory_path()/(tag + "_index.json");
     std::ofstream(temp) << "{ \"format\": 1, \"packs\": { \"later\": { \"files\": [ \"Data/" << path.Data() << "\" ] } } }";
+    fs::path data = fs::temp_directory_path()/(tag + "_data.json");
+    std::ofstream(data) << "{ \"value\": 1 }";
 
     String indexPath = AssetsPacks::GetPacksIndexPath(::GetBuiltAssetsTreePath());
     String builtFile = o2Assets.GetBuiltAssetsPath() + path;
-    FileSystem::SetReadRedirects("pendingTest", { { indexPath, String(temp.generic_string().c_str()) }, { builtFile, String() } });
+    String indexTarget(temp.generic_string().c_str()), dataTarget(data.generic_string().c_str());
+    FileSystem::SetReadRedirects("pendingTest", { { indexPath, indexTarget }, { builtFile, String() } });
     o2Assets.OnContentChanged();
 
     EXPECT_TRUE(o2Assets.IsAssetPending(id));
@@ -527,7 +531,7 @@ TEST(AssetsPacks, ReferenceToAnAssetOfAPackNotHereStaysEmptyUntilItComes)
     saved.Get(loaded);
     EXPECT_FALSE(loaded.IsValid());
 
-    FileSystem::SetReadRedirects("pendingTest", { { indexPath, String(temp.generic_string().c_str()) } });
+    FileSystem::SetReadRedirects("pendingTest", { { indexPath, indexTarget }, { builtFile, dataTarget } });
     EXPECT_FALSE(ref.IsValid()) << "a reference tries again only after the content changes";
     o2Assets.OnContentChanged();
 
@@ -538,6 +542,10 @@ TEST(AssetsPacks, ReferenceToAnAssetOfAPackNotHereStaysEmptyUntilItComes)
 
     FileSystem::ClearReadRedirects("pendingTest");
     o2Assets.OnContentChanged();
+    ref = AssetRef<Asset>();
+    loaded = AssetRef<Asset>();
     o2Assets.ForgetCachedAssets({ id });
+    tree.RemoveAsset(info);
     fs::remove(temp);
+    fs::remove(data);
 }
