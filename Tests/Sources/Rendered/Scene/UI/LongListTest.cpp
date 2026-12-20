@@ -139,6 +139,26 @@ TEST(LongList, ScrolledToTheEndShowsTheLastItem)
     EXPECT_TRUE(t.shown.Contains(9));
 }
 
+// The selection is placed by its own layout, the hover by its own
+TEST(LongList, SelectionGoesByItsOwnLayout)
+{
+    SceneCleanGuard guard;
+    TenItems t;
+    t.list->SetSelectionDrawableLayout(Layout::BothStretch(-1, -2, -3, -4));
+    t.list->SetHoverDrawableLayout(Layout::BothStretch(-10, -16, -10, -16));
+    t.list->SelectItemAt(1);
+    t.Update();
+
+    auto& items = t.list->GetChildWidgets();
+    ASSERT_GE(items.Count(), 2);
+    RectF item = items[1]->layout->worldRect;
+    RectF selection = t.list->GetSelectionRectDrawable()->GetRect();
+    EXPECT_FLOAT_EQ(selection.left, item.left - 1);
+    EXPECT_FLOAT_EQ(selection.bottom, item.bottom - 2);
+    EXPECT_FLOAT_EQ(selection.right, item.right + 3);
+    EXPECT_FLOAT_EQ(selection.top, item.top + 4);
+}
+
 // ===== Items =====
 
 // The items are enabled with the list: a clone of the sample out of any hierarchy is put into the list

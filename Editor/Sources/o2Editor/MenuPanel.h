@@ -98,6 +98,9 @@ namespace Editor
         // On View/Assets pressed in menu
         void OnShowAssetsPressed();
 
+        // On View/Packs pressed in menu
+        void OnShowPacksPressed();
+
         // On View/Properties pressed in menu
         void OnShowPropertiesPressed();
 

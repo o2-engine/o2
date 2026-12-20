@@ -510,7 +510,7 @@ namespace o2
         }
         else
         {
-            mTargetSelectionRect = mHoverLayout.Calculate(item->layout->worldRect);
+            mTargetSelectionRect = mSelectionLayout.Calculate(item->layout->worldRect);
 
             auto selectedState = state["focused"];
             if (selectedState)

@@ -161,6 +161,7 @@ namespace Editor
         void RebuildPipelineIconButtonStyle();
         void RebuildPipelineSegmentToggleStyle();
         void RebuildPipelineMenuButtonStyles();
+        void RebuildPacksWindowStyles();
 
         void RebuildEditorUIManager(const String& stylesFolder, bool saveStyle = true, bool checkEditedDate = true);
 
@@ -331,6 +332,7 @@ CLASS_METHODS_META(Editor::EditorUIStyleBuilder)
     FUNCTION().PUBLIC().SIGNATURE(void, RebuildPipelineIconButtonStyle);
     FUNCTION().PUBLIC().SIGNATURE(void, RebuildPipelineSegmentToggleStyle);
     FUNCTION().PUBLIC().SIGNATURE(void, RebuildPipelineMenuButtonStyles);
+    FUNCTION().PUBLIC().SIGNATURE(void, RebuildPacksWindowStyles);
     FUNCTION().PUBLIC().SIGNATURE(void, RebuildEditorUIManager, const String&, bool, bool);
 }
 END_META;

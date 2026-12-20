@@ -8,11 +8,12 @@
 
 namespace o2
 {
-    SoundAsset::SoundAsset()
+    SoundAsset::SoundAsset():
+        Asset(mmake<Meta>())
     {}
 
     SoundAsset::SoundAsset(const SoundAsset& other):
-        AssetWithDefaultMeta<SoundAsset>(other)
+        Asset(other)
     {
         if (other.mDataSize > 0)
         {
@@ -114,6 +115,11 @@ namespace o2
         return mSampleRate;
     }
 
+    Ref<SoundAsset::Meta> SoundAsset::GetMeta() const
+    {
+        return DynamicCast<Meta>(mInfo.meta);
+    }
+
     Vector<String> SoundAsset::GetFileExtensions()
     {
         return { "wav", "ogg", "mp3", "flac" };
@@ -167,13 +173,72 @@ namespace o2
 
         ma_decoder_uninit(&decoder);
     }
+
+    bool SoundAsset::PlatformMeta::operator==(const PlatformMeta& other) const
+    {
+        return encoding == other.encoding && bitrate == other.bitrate;
+    }
+
+    SoundAsset::PlatformMeta SoundAsset::Meta::GetResultPlatformMeta(Platform platform) const
+    {
+        PlatformMeta res = common;
+
+        switch (platform)
+        {
+            case Platform::iOS: if (ios) res = *ios; break;
+            case Platform::Android: if (android) res = *android; break;
+            case Platform::Mac: if (macOS) res = *macOS; break;
+            case Platform::Windows: if (windows) res = *windows; break;
+            case Platform::Linux: if (linuxOS) res = *linuxOS; break;
+            case Platform::WebAssembly: if (webAssembly) res = *webAssembly; break;
+        }
+
+        return res;
+    }
+
+    bool SoundAsset::Meta::IsEqual(AssetMeta* other) const
+    {
+        if (!AssetMeta::IsEqual(other))
+            return false;
+
+        static const Meta defaults;
+        const Meta* otherMeta = dynamic_cast<const Meta*>(other);
+        if (!otherMeta)
+            otherMeta = &defaults;
+
+        if (!(common == otherMeta->common))
+            return false;
+
+        auto comparePlatformMeta = [](const Ref<PlatformMeta>& a, const Ref<PlatformMeta>& b)
+        {
+            if (a && b)
+                return *a == *b;
+
+            return !a && !b;
+        };
+
+        return comparePlatformMeta(ios, otherMeta->ios) && comparePlatformMeta(android, otherMeta->android) &&
+               comparePlatformMeta(macOS, otherMeta->macOS) && comparePlatformMeta(windows, otherMeta->windows) &&
+               comparePlatformMeta(linuxOS, otherMeta->linuxOS) &&
+               comparePlatformMeta(webAssembly, otherMeta->webAssembly);
+    }
 }
 
-DECLARE_TEMPLATE_CLASS(o2::AssetWithDefaultMeta<o2::SoundAsset>);
 DECLARE_TEMPLATE_CLASS(o2::DefaultAssetMeta<o2::SoundAsset>);
 DECLARE_TEMPLATE_CLASS(o2::AssetRef<o2::SoundAsset>);
-DECLARE_TEMPLATE_CLASS(o2::AssetRef<o2::AssetWithDefaultMeta<o2::SoundAsset>>);
 // --- META ---
 
+ENUM_META(o2::SoundAsset::Encoding, o2__SoundAsset__Encoding)
+{
+    ENUM_ENTRY(Adpcm);
+    ENUM_ENTRY(Auto);
+    ENUM_ENTRY(Mp3);
+}
+END_ENUM_META;
+
 DECLARE_CLASS(o2::SoundAsset, o2__SoundAsset);
+
+DECLARE_CLASS(o2::SoundAsset::PlatformMeta, o2__SoundAsset__PlatformMeta);
+
+DECLARE_CLASS(o2::SoundAsset::Meta, o2__SoundAsset__Meta);
 // --- END META ---

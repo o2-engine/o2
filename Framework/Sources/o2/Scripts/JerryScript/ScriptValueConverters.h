@@ -564,10 +564,34 @@ namespace o2
 
         static void Read(Function<_res_type(_args ...)>& value, const ScriptValue& data)
         {
+            if (data.GetValueType() != ScriptValue::ValueType::Function)
+            {
+                value = Function<_res_type(_args ...)>();
+                return;
+            }
+
             value = [dataCopy = data](_args ... args)
             {
                 return dataCopy.Invoke<_res_type, _args ...>(args ...);
             };
+        }
+    };
+
+    // JSON-like data to scripts and back: objects, arrays, numbers, strings, booleans and null
+    template<>
+    struct ScriptValue::Converter<DataDocument>
+    {
+        static constexpr bool isSupported = true;
+
+        static void Write(const DataDocument& value, ScriptValue& data)
+        {
+            data.jvalue = jerry_create_undefined();
+            ((const DataValue&)value).Get(data);
+        }
+
+        static void Read(DataDocument& value, const ScriptValue& data)
+        {
+            value.Set(data);
         }
     };
 }

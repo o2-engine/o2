@@ -101,6 +101,19 @@ namespace o2
         // Writes file data
         static void WriteFile(const String& path, const String& data);
 
+        // Sets the read redirects of an owner, replacing its previous ones: reading a path reads its target instead; an
+        // empty target makes the file missing. Content delivered after the build (o2libs Packs) is mounted with them
+        static void SetReadRedirects(const String& owner, const Map<String, String>& redirects);
+
+        // Removes the read redirects of an owner
+        static void ClearReadRedirects(const String& owner);
+
+        // Returns true when reading the path is redirected; target gets where to (empty: the file is missing)
+        static bool FindReadRedirect(const String& path, String& target);
+
+        // Returns the path a read of the path goes to
+        static String GetReadPath(const String& path);
+
     private:
         Ref<LogStream> mLog; // File system log stream
     };

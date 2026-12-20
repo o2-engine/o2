@@ -83,6 +83,9 @@ namespace o2
 
         // Launches converters post process
         void ConvertersPostProcess();
+
+        // Writes the split data assets and Packs.json; restores the built file of an asset split no more
+        void ProcessPacks();
         
         // Processes folder for missing metas
         void ProcessMissingMetasCreation(FolderInfo& folder);
@@ -93,7 +96,13 @@ namespace o2
         // Returns assets converter by asset type
         IAssetConverter* GetAssetConverter(const Type* assetType);
 
+        // Returns true when the built files of the converter were made by another version of it
+        bool IsBuiltByAnotherVersion(IAssetConverter* converter) const;
+
         friend class AtlasAssetConverter;
+        friend class ImageAssetConverter;
+        friend class SoundAssetConverter;
+        friend class Mesh3DAssetConverter;
         friend class VectorImageAssetConverter;
         friend class VectorFontAssetConverter;
     };

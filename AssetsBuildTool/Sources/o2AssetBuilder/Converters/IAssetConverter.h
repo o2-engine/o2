@@ -35,6 +35,9 @@ namespace o2
         // Post processing
         virtual Vector<UID> AssetsPostProcess();
 
+        // Returns the version of the built files; when it differs from the one the files were built by, they are built again
+        virtual int GetVersion() const;
+
         // Resets converter
         virtual void Reset();
 
@@ -68,6 +71,7 @@ CLASS_METHODS_META(o2::IAssetConverter)
     FUNCTION().PUBLIC().SIGNATURE(void, RemoveAsset, const AssetInfo&);
     FUNCTION().PUBLIC().SIGNATURE(void, MoveAsset, const AssetInfo&, const AssetInfo&);
     FUNCTION().PUBLIC().SIGNATURE(Vector<UID>, AssetsPostProcess);
+    FUNCTION().PUBLIC().SIGNATURE(int, GetVersion);
     FUNCTION().PUBLIC().SIGNATURE(void, Reset);
     FUNCTION().PUBLIC().SIGNATURE(void, SetAssetsBuilder, AssetsBuilder*);
 }

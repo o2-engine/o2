@@ -21,6 +21,8 @@ namespace o2
         String builtAssetsPath; // Built assets path @SERIALIZABLE
 
         Vector<Ref<AssetInfo>>          rootAssets;      // Root path assets @SERIALIZABLE
+
+        Map<String, int> convertersVersions; // Versions of the builder converters that made the built files @SERIALIZABLE
         Vector<WeakRef<AssetInfo>>      allAssets;       // All assets
         Map<String, WeakRef<AssetInfo>> allAssetsByPath; // All assets by path
         Map<UID, WeakRef<AssetInfo>>    allAssetsByUID;  // All assets by UID
@@ -71,6 +73,9 @@ namespace o2
         // Loads and returns asset by path
         Ref<AssetInfo> LoadAssetNode(const String& path, Ref<AssetInfo> parent, const TimeStamp& time);
 
+        // Returns the meta class that extends this one for the same asset type, null if there is none
+        static const Type* GetExtendedMetaType(const Type* metaType);
+
         // Called when deserializing node, combine all nodes in mAllNodes
         void OnDeserialized(const DataValue& node) override;
     };
@@ -89,6 +94,7 @@ CLASS_FIELDS_META(o2::AssetsTree)
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(assetsPath);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(builtAssetsPath);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(rootAssets);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(convertersVersions);
     FIELD().PUBLIC().NAME(allAssets);
     FIELD().PUBLIC().NAME(allAssetsByPath);
     FIELD().PUBLIC().NAME(allAssetsByUID);
@@ -110,6 +116,7 @@ CLASS_METHODS_META(o2::AssetsTree)
     FUNCTION().PUBLIC().SIGNATURE(void, Clear);
     FUNCTION().PROTECTED().SIGNATURE(void, LoadFolder, const FolderInfo&, Ref<AssetInfo>);
     FUNCTION().PROTECTED().SIGNATURE(Ref<AssetInfo>, LoadAssetNode, const String&, Ref<AssetInfo>, const TimeStamp&);
+    FUNCTION().PROTECTED().SIGNATURE_STATIC(const Type*, GetExtendedMetaType, const Type*);
     FUNCTION().PROTECTED().SIGNATURE(void, OnDeserialized, const DataValue&);
 }
 END_META;

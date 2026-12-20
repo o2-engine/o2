@@ -2,6 +2,7 @@
 #include <gtest/gtest.h>
 
 #include "o2/Application/Application.h"
+#include "o2/Events/ApplicationEventsListener.h"
 #include "o2/Utils/Math/Vector2.h"
 #include "o2/Utils/Types/String.h"
 
@@ -47,4 +48,44 @@ TEST(Application, CallbackFunctionsHoldUserClosures) {
     EXPECT_EQ(activated, 2);
 
     o2Application.onActivated = savedActivated;
+}
+
+namespace
+{
+    class CountingApplicationListener: public RefCounterable, public ApplicationEventsListener
+    {
+    public:
+        int activated = 0, deactivated = 0;
+
+        RefCounter* GetRefCounter() const override { return RefCounterable::GetRefCounter(); }
+
+        void OnApplicationActivated() override { activated++; }
+        void OnApplicationDeactivated() override { deactivated++; }
+    };
+}
+
+TEST(Application, SetActiveNotifiesOncePerChange) {
+    int activated = 0, deactivated = 0;
+    auto savedActivated = o2Application.onActivated;
+    auto savedDeactivated = o2Application.onDeactivated;
+    o2Application.onActivated = [&] { activated++; };
+    o2Application.onDeactivated = [&] { deactivated++; };
+    auto listener = mmake<CountingApplicationListener>();
+
+    EXPECT_TRUE(o2Application.IsActive());
+    o2Application.SetActive(true);
+    o2Application.SetActive(false);
+    o2Application.SetActive(false);
+    EXPECT_FALSE(o2Application.IsActive());
+    o2Application.SetActive(true);
+    o2Application.SetActive(true);
+
+    EXPECT_TRUE(o2Application.IsActive());
+    EXPECT_EQ(deactivated, 1);
+    EXPECT_EQ(activated, 1);
+    EXPECT_EQ(listener->deactivated, 1);
+    EXPECT_EQ(listener->activated, 1);
+
+    o2Application.onActivated = savedActivated;
+    o2Application.onDeactivated = savedDeactivated;
 }

@@ -26,6 +26,8 @@ Windows and elements of the default layout:
 
 - (6) [Assets](/Docs/en/Editor/Assets/assets.md). Assets window; assets can be moved, edited and browsed here
 
+- [Packs](/Docs/en/Editor/Packs/packs.md). Packs window: which assets go into which downloadable pack and which stay in the build, their counts and sizes; marks assets, makes, renames and removes packs
+
 - (6) [Log](/Docs/en/Editor/Log/log.md). Log window, debug messages are printed here
 
 - (6) [Animation](/Docs/en/Editor/Animation/animation.md). Animation editor; keys, parameters and curves are edited here

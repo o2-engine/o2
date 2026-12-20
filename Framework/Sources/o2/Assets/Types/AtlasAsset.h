@@ -92,6 +92,10 @@ namespace o2
             TextureCompression compression = TextureCompression::None; // Pages block compression @SERIALIZABLE
             int                quality = 100; // Compression quality/effort, 0..100 @SERIALIZABLE
 
+            Bitmap::ImageType fileFormat = Bitmap::ImageType::Auto; // Pages file format without block compression, Auto is PNG @SERIALIZABLE
+            int               fileQuality = 90;                     // WebP pages quality, 0..100 @SERIALIZABLE
+            bool              lossless = false;                     // WebP pages without losses @SERIALIZABLE
+
             int border = 0; // Images pack border @SERIALIZABLE
 
             float imagesScale = 1.0f; // Source images scale applied when packing @SERIALIZABLE
@@ -239,6 +243,9 @@ CLASS_FIELDS_META(o2::AtlasAsset::PlatformMeta)
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Vec2I(2048, 2048)).NAME(maxSize);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(TextureCompression::None).NAME(compression);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(100).NAME(quality);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Bitmap::ImageType::Auto).NAME(fileFormat);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(90).NAME(fileQuality);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(lossless);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(0).NAME(border);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(1.0f).NAME(imagesScale);
 }

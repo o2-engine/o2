@@ -1,0 +1,14 @@
+{
+    "Type": "o2::ImageAsset::Meta",
+    "Value": {
+        "mId": "3cb171aac78795b11613e9ec931c2f17",
+        "atlasId": "6bd459187f2675966f8c67e46e525c59",
+        "sliceBorder": {
+            "left": 14,
+            "bottom": 20,
+            "right": 15,
+            "top": 20
+        },
+        "defaultMode": "Sliced"
+    }
+}

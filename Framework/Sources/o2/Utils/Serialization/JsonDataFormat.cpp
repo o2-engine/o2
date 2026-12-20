@@ -45,6 +45,14 @@ namespace o2
         str = buffer.GetString();
     }
 
+    void WriteJsonCompact(String& str, const DataDocument& document)
+    {
+        rapidjson::StringBuffer buffer;
+        rapidjson::Writer<rapidjson::StringBuffer> writer(buffer);
+        document.Write(writer);
+        str = buffer.GetString();
+    }
+
     JsonDataDocumentParseHandler::JsonDataDocumentParseHandler(DataDocument& document):
         document(document), stack(sizeof(DataValue)*16)
     {}

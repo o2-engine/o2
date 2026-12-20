@@ -5689,6 +5689,118 @@ namespace Editor
         }
     }
 
+    void EditorUIStyleBuilder::RebuildPacksWindowStyles()
+    {
+        auto addStates = [](const Ref<Widget>& sample)
+        {
+            sample->AddState("hover", AnimationClip::EaseInOut("layer/hover/transparency", 0.0f, 1.0f, 0.1f))
+                ->offStateAnimationSpeed = 1.0f / 4.0f;
+
+            sample->AddState("pressed", AnimationClip::EaseInOut("layer/pressed/transparency", 0.0f, 1.0f, 0.05f))
+                ->offStateAnimationSpeed = 0.5f;
+
+            sample->AddState("inactive", AnimationClip::EaseInOut("transparency", 1.0f, 0.4f, 0.1f));
+        };
+
+        auto addPanelBack = [](const Ref<Widget>& sample)
+        {
+            sample->AddLayer("regularBack", mmake<VectorSprite>("ui/UI4_panel_button.svg"), Layout::BothStretch(-4, -4, -5, -5));
+            sample->AddLayer("hover", mmake<VectorSprite>("ui/UI4_panel_button_select.svg"), Layout::BothStretch(-4, -4, -5, -5));
+            sample->AddLayer("pressed", mmake<VectorSprite>("ui/UI4_panel_button_pressed.svg"), Layout::BothStretch(-4, -4, -5, -5));
+        };
+
+        auto makeCaption = [](HorAlign align)
+        {
+            Ref<Text> caption = mmake<Text>("stdFont.ttf");
+            caption->text = "Button";
+            caption->horAlign = align;
+            caption->verAlign = VerAlign::Middle;
+            caption->dotsEngings = true;
+            caption->wordWrap = false;
+            caption->color = Color4(96, 125, 139);
+            return caption;
+        };
+
+        struct Entry { const char* style; const char* icon; };
+        Entry menuButtons[] = {
+            { "menu packs new", "ui/UI4_pack_new_icon.svg" },
+            { "menu packs rename", "ui/UI4_rename_icon.svg" },
+            { "menu packs remove", "ui/UI4_small_trash_icon.svg" },
+            { "menu packs refresh", "ui/UI4_refresh_icon.svg" },
+        };
+
+        for (auto& entry : menuButtons)
+        {
+            auto sample = mmake<Button>();
+            sample->layout->minSize = Vec2F(20, 20);
+            addPanelBack(sample);
+            sample->AddLayer("icon", mmake<VectorSprite>(entry.icon), Layout::Based(BaseCorner::Center, Vec2F(20, 20), Vec2F(0, 0)));
+            addStates(sample);
+            o2UI.AddWidgetStyle(sample, entry.style);
+        }
+
+        {
+            auto sample = mmake<Toggle>();
+            addPanelBack(sample);
+            sample->AddLayer("nameIcon", mmake<VectorSprite>("ui/UI4_sort_name_icon.svg"),
+                             Layout::Based(BaseCorner::Center, Vec2F(20, 20), Vec2F(0, 0)));
+            sample->AddLayer("sizeIcon", mmake<VectorSprite>("ui/UI4_sort_size_icon.svg"),
+                             Layout::Based(BaseCorner::Center, Vec2F(20, 20), Vec2F(0, 0)));
+            addStates(sample);
+
+            auto valueAnim = AnimationClip::EaseInOut("layer/nameIcon/transparency", 1.0f, 0.0f, 0.1f);
+            *valueAnim->AddTrack<float>("layer/sizeIcon/transparency") = AnimationTrack<float>::EaseInOut(0.0f, 1.0f, 0.1f);
+            sample->AddState("value", valueAnim);
+
+            o2UI.AddWidgetStyle(sample, "name-size");
+        }
+
+        {
+            auto sample = mmake<Button>();
+            sample->layout->minHeight = 20;
+            sample->AddLayer("regularBack", mmake<VectorSprite>("ui/UI4_panel_button.svg"), Layout::BothStretch(-4, -3, -5, -4));
+            sample->AddLayer("hover", mmake<VectorSprite>("ui/UI4_panel_button_select.svg"), Layout::BothStretch(-4, -3, -5, -4));
+            sample->AddLayer("pressed", mmake<VectorSprite>("ui/UI4_panel_button_pressed.svg"), Layout::BothStretch(-4, -3, -5, -4));
+            sample->AddLayer("icon", mmake<VectorSprite>("ui/UI4_pack_icon.svg"), Layout::Based(BaseCorner::Left, Vec2F(20, 20), Vec2F(2, 0)));
+            sample->AddLayer("caption", makeCaption(HorAlign::Left), Layout::BothStretch(23, 0, 6, 0));
+            addStates(sample);
+            o2UI.AddWidgetStyle(sample, "packs down action");
+        }
+
+        {
+            auto sample = mmake<Button>();
+            sample->layout->minHeight = 18;
+            sample->AddLayer("back", mmake<VectorSprite>("ui/UI4_round_field_gray.svg"), Layout::BothStretch(-4, -4, -4, -4));
+            sample->AddLayer("hover", mmake<VectorSprite>("ui/UI4_round_field_gray_select.svg"), Layout::BothStretch(-4, -4, -4, -4));
+            sample->AddLayer("pressed", mmake<VectorSprite>("ui/UI4_round_field_gray_pressed.svg"), Layout::BothStretch(-4, -4, -4, -4));
+            sample->AddLayer("icon", mmake<VectorSprite>("ui/UI4_pack_icon.svg"), Layout::Based(BaseCorner::Left, Vec2F(16, 16), Vec2F(3, 0)));
+            sample->AddLayer("caption", makeCaption(HorAlign::Left), Layout::BothStretch(21, 0, 7, 0));
+            addStates(sample);
+            o2UI.AddWidgetStyle(sample, "pack chip");
+        }
+
+        {
+            auto sample = mmake<Button>();
+            sample->layout->minSize = Vec2F(16, 16);
+            sample->AddLayer("hover", mmake<VectorSprite>("ui/UI4_round_field_gray_select.svg"), Layout::BothStretch(-3, -3, -3, -3));
+            sample->AddLayer("pressed", mmake<VectorSprite>("ui/UI4_round_field_gray_pressed.svg"), Layout::BothStretch(-3, -3, -3, -3));
+            sample->AddLayer("icon", mmake<VectorSprite>("ui/UI4_chip_remove_icon.svg"), Layout::Based(BaseCorner::Center, Vec2F(16, 16), Vec2F(0, 0)));
+            addStates(sample);
+            o2UI.AddWidgetStyle(sample, "pack chip remove");
+        }
+
+        {
+            auto sample = mmake<Button>();
+            sample->layout->minHeight = 20;
+            sample->AddLayer("hover", mmake<VectorSprite>("ui/UI4_panel_button_select.svg"), Layout::BothStretch(-4, -3, -5, -4));
+            sample->AddLayer("pressed", mmake<VectorSprite>("ui/UI4_panel_button_pressed.svg"), Layout::BothStretch(-4, -3, -5, -4));
+            sample->AddLayer("icon", mmake<VectorSprite>("ui/UI4_log_warnings_icon.svg"), Layout::Based(BaseCorner::Left, Vec2F(20, 20), Vec2F(1, 0)));
+            sample->AddLayer("caption", makeCaption(HorAlign::Left), Layout::BothStretch(22, 0, 2, 0));
+            addStates(sample);
+            o2UI.AddWidgetStyle(sample, "packs warnings");
+        }
+    }
+
     // A saved style is valid for the date of this source and, for the dark theme, of the theme rules that recoloured it
     static bool IsStyleGeneratedAt(const String& stylesPath, const TimeStamp& date, const TimeStamp* themeDate)
     {

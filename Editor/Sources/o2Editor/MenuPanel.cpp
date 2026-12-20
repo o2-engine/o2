@@ -38,6 +38,7 @@
 #include "o2Editor/Windows/AssetsWindow/AssetsWindow.h"
 #include "o2Editor/Windows/GameWindow/GameWindow.h"
 #include "o2Editor/Windows/MemoryAnalyzerWindow/MemoryAnalyzerWindow.h"
+#include "o2Editor/Windows/PacksWindow/PacksWindow.h"
 #include "o2Editor/Windows/PropertiesWindow/PropertiesWindow.h"
 #include "o2Editor/Windows/SceneWindow/SceneWindow.h"
 #include "o2Editor/Windows/TreeWindow/SceneHierarchyTree.h"
@@ -97,6 +98,7 @@ namespace Editor
         mMenuPanel->AddItem("View/Show Tree", [&]() { OnShowTreePressed(); }, windowIcon("ui/UI4_tree_wnd_icon.svg"));
         mMenuPanel->AddItem("View/Show Scene", [&]() { OnShowScenePressed(); }, windowIcon("ui/UI4_scene_icon.svg"));
         mMenuPanel->AddItem("View/Show Assets", [&]() { OnShowAssetsPressed(); }, windowIcon("ui/UI4_folder_icon.svg"));
+        mMenuPanel->AddItem("View/Show Packs", [&]() { OnShowPacksPressed(); }, windowIcon("ui/UI4_folder_icon.svg"));
         mMenuPanel->AddItem("View/Show Properties", [&]() { OnShowPropertiesPressed(); }, windowIcon("ui/UI4_gear_icon.svg"));
         mMenuPanel->AddItem("View/Show Animation", [&]() { OnShowAnimationPressed(); }, windowIcon("ui/UI4_animation_icon.svg"));
         mMenuPanel->AddItem("View/Show Animation State graph", [&]() { OnShowAnimationStateGraphPressed(); },
@@ -357,6 +359,13 @@ namespace Editor
     void MenuPanel::OnShowAssetsPressed()
     {
         auto window = o2EditorWindows.GetWindow<AssetsWindow>();
+        if (window)
+            window->Show();
+    }
+
+    void MenuPanel::OnShowPacksPressed()
+    {
+        auto window = o2EditorWindows.GetWindow<PacksWindow>();
         if (window)
             window->Show();
     }

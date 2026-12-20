@@ -5,6 +5,9 @@ A developer can subclass this class and override the functions responsible for t
 
 Frame parameters can also be changed: caption, size, etc., if supported on the current OS.
 
+## Background and foreground
+`SetActive(bool)` is how a platform says the application went out of sight or came back; once per change it calls `OnActivated`/`OnDeactivated`, the `onActivated`/`onDeactivated` callbacks and the `ApplicationEventsListener`s. `IsActive()` is false while the application is out of sight. Who calls it: Windows - the window's activation; iOS - the scene (or the application) entering the background and the foreground; Android - the activity's `onPause`/`onResume`, on the GL thread (the pause is queued before the GL thread stops); web games - a hidden or shown tab (not the web editor). macOS and Linux do not report it.
+
 ## Initialization
 To start the application, an instance of the class is created and one or several methods are called depending on the platform: `Initialize`, `Launch`.
 

@@ -84,6 +84,11 @@ namespace o2
         // Runs the script asset at path (relative to the assets) unless it already ran unchanged; scripts reach it as include(path)
         bool Include(const String& path);
 
+        // Puts an object at a path of the global, like "o2libs.Packs": scripts call its @SCRIPTABLE methods and reach its
+        // @SCRIPTABLE fields on it. Scripts don't hold it, so it must outlive its use there (a singleton); null removes it
+        template<typename _type>
+        void SetGlobalObject(const String& path, _type* object);
+
     private:
         Map<String, TimeStamp> mIncludedScripts; // Included script paths and the dates of the files they ran from
 
@@ -107,6 +112,34 @@ namespace o2
         friend class Reflection;
         friend void AddReflectionScriptConstructorFunc(void(*func)(void*, ScriptPrototypeProcessor&));
     };
+
+    template<typename _type>
+    void ScriptEngine::SetGlobalObject(const String& path, _type* object)
+    {
+        auto names = path.Split(".");
+        ScriptValue owner = GetGlobal();
+        for (int i = 0; i < names.Count() - 1; i++)
+        {
+            ScriptValue next = owner.GetProperty(ScriptValue(names[i]));
+            if (next.GetValueType() != ScriptValue::ValueType::Object)
+            {
+                next = ScriptValue::EmptyObject();
+                owner.SetProperty(ScriptValue(names[i]), next);
+            }
+
+            owner = next;
+        }
+
+        if (!object)
+        {
+            owner.RemoveProperty(ScriptValue(names.Last()));
+            return;
+        }
+
+        ScriptValue value = ScriptValue::EmptyObject();
+        value.SetContainingObject(object, false);
+        owner.SetProperty(ScriptValue(names.Last()), value);
+    }
 }
 
 #endif // IS_SCRIPTING_SUPPORTED

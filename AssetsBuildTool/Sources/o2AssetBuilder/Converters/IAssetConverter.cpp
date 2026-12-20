@@ -19,6 +19,11 @@ namespace o2
     void IAssetConverter::MoveAsset(const AssetInfo& nodeFrom, const AssetInfo& nodeTo)
     {}
 
+    int IAssetConverter::GetVersion() const
+    {
+        return 0;
+    }
+
     Vector<UID> IAssetConverter::AssetsPostProcess()
     {
         return Vector<UID>();

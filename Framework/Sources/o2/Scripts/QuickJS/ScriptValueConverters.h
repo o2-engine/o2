@@ -624,6 +624,12 @@ namespace o2
 
         static void Read(Function<_res_type(_args ...)>& value, const ScriptValue& data)
         {
+            if (data.GetValueType() != ScriptValue::ValueType::Function)
+            {
+                value = Function<_res_type(_args ...)>();
+                return;
+            }
+
             value = [dataCopy = data](_args ... args)
             {
                 return dataCopy.Invoke<_res_type, _args ...>(args ...);
@@ -674,6 +680,24 @@ namespace o2
         {
             auto container = ScriptValueBase::GetNativeContainer(data.mValue);
             value = container ? Ref<T>((T*)container->GetData()) : Ref<T>();
+        }
+    };
+
+    // JSON-like data to scripts and back: objects, arrays, numbers, strings, booleans and null
+    template<>
+    struct ScriptValue::Converter<DataDocument>
+    {
+        static constexpr bool isSupported = true;
+
+        static void Write(const DataDocument& value, ScriptValue& data)
+        {
+            data.mValue = JS_UNDEFINED;
+            ((const DataValue&)value).Get(data);
+        }
+
+        static void Read(DataDocument& value, const ScriptValue& data)
+        {
+            value.Set(data);
         }
     };
 }

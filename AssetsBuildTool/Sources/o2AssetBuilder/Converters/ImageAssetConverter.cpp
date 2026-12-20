@@ -5,6 +5,7 @@
 #include "o2/Assets/Types/ImageAsset.h"
 #include "o2/Utils/FileSystem/FileSystem.h"
 #include "o2AssetBuilder/AssetsBuilder.h"
+#include "o2AssetBuilder/WebPEncoder.h"
 
 namespace o2
 {
@@ -19,6 +20,21 @@ namespace o2
     {
         String sourceAssetPath = mAssetsBuilder->GetSourceAssetsPath() + node.path;
         String builtAssetPath = mAssetsBuilder->GetBuiltAssetsPath() + node.path;
+
+        auto meta = DynamicCast<ImageAsset::Meta>(node.meta);
+        auto platformMeta = meta ? meta->GetResultPlatformMeta(mAssetsBuilder->GetPlatform()) : ImageAsset::PlatformMeta();
+        if (platformMeta.fileFormat == Bitmap::ImageType::WebP && meta->atlasId == UID::empty)
+        {
+            Bitmap bitmap;
+            o2FileSystem.FileDelete(builtAssetPath);
+            if (bitmap.Load(sourceAssetPath) &&
+                SaveWebPImage(bitmap, builtAssetPath, platformMeta.quality, platformMeta.lossless))
+            {
+                return;
+            }
+
+            mAssetsBuilder->mLog->Error("Can't store image as WebP, the source is copied: " + node.path);
+        }
 
         o2FileSystem.FileCopy(sourceAssetPath, builtAssetPath);
     }

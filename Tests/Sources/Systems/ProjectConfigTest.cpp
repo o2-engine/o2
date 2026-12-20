@@ -22,10 +22,11 @@ namespace
 	struct ConfigGuard
 	{
 		PhysicsConfig physics;
+		PacksConfig packs;
 		String projectName;
 
 		ConfigGuard():
-			physics(o2Config.physics), projectName(o2Config.GetProjectName())
+			physics(o2Config.physics), packs(o2Config.packs), projectName(o2Config.GetProjectName())
 		{
 			fs::create_directories("TestTemp");
 			fs::remove(kTempPath);
@@ -34,6 +35,7 @@ namespace
 		~ConfigGuard()
 		{
 			o2Config.physics = physics;
+			o2Config.packs = packs;
 			o2Config.SetProjectName(projectName);
 			o2Config.Load();
 			fs::remove(kTempPath);
@@ -53,6 +55,7 @@ TEST(ProjectConfig, SaveAfterFailedLoadWithDefaultsDoesNotCreateFile)
 
 	o2Config.physics = PhysicsConfig();
 	o2Config.assetsLine = AssetsLineConfig();
+	o2Config.packs = PacksConfig();
 	o2Config.SetProjectName("");
 	o2Config.Load(kTempPath);
 

@@ -18,5 +18,34 @@
                 }
             ]
         }
+    ],
+    "soundCommands": [
+        {
+            "Key": "Mac",
+            "Value": [
+                {
+                    "Key": "Mp3",
+                    "Value": "PATH=\"$PATH:/opt/homebrew/bin:/usr/local/bin\" ffmpeg -nostdin -y -loglevel error -i \"{input}\" -vn -map_metadata -1 -codec:a libmp3lame -b:a {bitrate}k -f mp3 \"{output}\""
+                }
+            ]
+        },
+        {
+            "Key": "Linux",
+            "Value": [
+                {
+                    "Key": "Mp3",
+                    "Value": "ffmpeg -nostdin -y -loglevel error -i \"{input}\" -vn -map_metadata -1 -codec:a libmp3lame -b:a {bitrate}k -f mp3 \"{output}\""
+                }
+            ]
+        },
+        {
+            "Key": "Windows",
+            "Value": [
+                {
+                    "Key": "Mp3",
+                    "Value": "ffmpeg -nostdin -y -loglevel error -i \"{input}\" -vn -map_metadata -1 -codec:a libmp3lame -b:a {bitrate}k -f mp3 \"{output}\""
+                }
+            ]
+        }
     ]
 }

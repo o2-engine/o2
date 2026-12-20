@@ -301,6 +301,7 @@ target_link_libraries(o2Framework
         spine-cpp
         miniaudio
         pl_mpeg
+        webpdecoder
 )
 if (O2_SCRIPTING AND O2_SCRIPTING_BACKEND STREQUAL "jerryscript")
     target_link_libraries(o2Framework PUBLIC jerry-core jerry-ext jerry-port-default)
@@ -503,7 +504,6 @@ if (O2_EDITOR)
     target_precompile_headers(o2Editor PRIVATE "Editor/Sources/o2Editor/stdafx.h")
     target_compile_definitions(o2Editor PUBLIC ${O2_COMPILE_DEFINITIONS})
     target_link_libraries(o2Editor PUBLIC o2Framework)
-    target_link_libraries(o2Editor PRIVATE webpdecoder)
 
     if(MSVC)
         target_compile_options(o2Editor PRIVATE ${O2_MSVC_MP_FLAG} "/Zc:__cplusplus" "/bigobj")

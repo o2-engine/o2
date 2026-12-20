@@ -53,3 +53,35 @@ When calling a function, the this parameter can also be passed as the first argu
 Every object, with scripting enabled, can store a cached script value for that object. This script value is an object with a native pointer to itself inside. It also has fields that are bound to scripting
 
 For each type in reflection, a prototype is generated, which instances of that type then reference. That is, functions are effectively stored in the prototype. Base classes become the prototypes of their descendants. With multiple inheritance only the first base joins the prototype chain; the functions of the other bases (and of their own bases, at any depth) are copied into the derived prototype once all types are registered, so the result does not depend on the order types register in (it differs between platforms).
+
+Members reach scripts by the `@SCRIPTABLE` mark in their comment (`@SCRIPTABLE_NAME(Name)` gives a method another name
+in scripts); the code generator writes it into the type's meta, nothing is bound by hand. A static method lands on the
+type's namespace (`o2.Haptics.Pulse(...)`), an instance method on the prototype.
+
+An object that lives longer than scripts use it, such as a singleton, is put at a path of the global with
+`o2Scripts.SetGlobalObject("o2libs.Packs", object)`: scripts call its marked methods on it, missing objects of the path
+are created, scripts do not hold the object, and `nullptr` removes it (call that before the object is destroyed).
+
+Values cross by converters: numbers, strings, vectors, colors, `Vector`, `Map`, enums (by name), reflected objects and
+`Ref`s, `Function` both ways (a missing script callback becomes an empty `Function`), and `DataDocument` - JSON-like data
+as plain script objects and arrays.
+
+<details>
+<summary>Example</summary>
+
+```cpp
+class Packs: public IObject, public Singleton<Packs>
+{
+public:
+    // Returns true when the pack's files can be read @SCRIPTABLE
+    bool IsReady(const String& pack) const;
+
+    // Returns what the content is now @SCRIPTABLE
+    DataDocument GetStatus() const;
+
+    IOBJECT(Packs);
+};
+
+o2Scripts.SetGlobalObject("o2libs.Packs", this);   // o2libs.Packs.IsReady("levels_02") in scripts
+```
+</details>

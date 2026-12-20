@@ -1,0 +1,13 @@
+{
+    "Type": "o2::VectorImageAsset::Meta",
+    "Value": {
+        "mId": "6afcb6d57255f9c3a8a073d9519b9827",
+        "sliceBorder": {
+            "left": 14,
+            "bottom": 20,
+            "right": 15,
+            "top": 20
+        },
+        "defaultMode": "Sliced"
+    }
+}

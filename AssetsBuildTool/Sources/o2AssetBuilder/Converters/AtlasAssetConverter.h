@@ -32,6 +32,11 @@ namespace o2
         // Resets converter
         void Reset() override;
 
+        // Returns the version of the built files
+
+        int GetVersion() const override;
+
+
         IOBJECT(AtlasAssetConverter);
 
     public:
@@ -107,6 +112,7 @@ CLASS_METHODS_META(o2::AtlasAssetConverter)
     FUNCTION().PUBLIC().SIGNATURE(void, MoveAsset, const AssetInfo&, const AssetInfo&);
     FUNCTION().PUBLIC().SIGNATURE(Vector<UID>, AssetsPostProcess);
     FUNCTION().PUBLIC().SIGNATURE(void, Reset);
+    FUNCTION().PUBLIC().SIGNATURE(int, GetVersion);
     FUNCTION().PROTECTED().SIGNATURE(Vector<UID>, CheckRebuildingAtlases);
     FUNCTION().PROTECTED().SIGNATURE(bool, CheckAtlasRebuilding, const Ref<AssetInfo>&);
     FUNCTION().PROTECTED().SIGNATURE(bool, ImagesListChanged, Vector<Image>&, Vector<Image>&);

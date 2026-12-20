@@ -2,6 +2,7 @@
 #include "Assets.h"
 
 #include "o2/Assets/Asset.h"
+#include "o2/Assets/AssetsPacks.h"
 #include "o2/Assets/Types/BinaryAsset.h"
 #include "o2/Assets/Types/FolderAsset.h"
 #include "o2/Config/ProjectConfig.h"
@@ -146,7 +147,7 @@ namespace o2
         if (!cached)
         {
             auto& assetInfo = GetAssetInfo(path);
-            if (!assetInfo.IsValid())
+            if (!assetInfo.IsValid() || IsPendingPath(assetInfo.path))
                 return AssetRef<Asset>();
 
             auto type = assetInfo.meta->GetAssetType();
@@ -172,6 +173,9 @@ namespace o2
                 return AssetRef<Asset>();
             }
 
+            if (IsPendingPath(assetInfo.path))
+                return AssetRef<Asset>();
+
             auto asset = DynamicCast<Asset>(assetInfo.meta->GetAssetType()->CreateSampleRef());
             asset->Load(assetInfo);
 
@@ -179,6 +183,84 @@ namespace o2
         }
 
         return cached;
+    }
+
+    bool Assets::IsAssetPending(const UID& id) const
+    {
+        auto& info = GetAssetInfo(id);
+        return info.IsValid() && IsPendingPath(info.path);
+    }
+
+    bool Assets::IsAssetPending(const String& path) const
+    {
+        auto& info = GetAssetInfo(path);
+        return info.IsValid() && IsPendingPath(info.path);
+    }
+
+    void Assets::OnContentChanged()
+    {
+        mContentVersion++;
+        mPackFilesRead = false;
+    }
+
+    int Assets::GetContentVersion() const
+    {
+        return mContentVersion;
+    }
+
+    bool Assets::IsPendingPath(const String& path) const
+    {
+        if (!mPackFilesRead)
+        {
+            mPackFilesRead = true;
+            mPackFiles.Clear();
+
+            String indexPath = AssetsPacks::GetPacksIndexPath(::GetBuiltAssetsTreePath());
+            DataDocument index;
+            if (o2FileSystem.IsFileExist(indexPath) && index.LoadFromFile(indexPath))
+            {
+                if (auto packs = index.FindMember("packs"); packs && packs->IsObject())
+                {
+                    for (auto it = packs->BeginMember(); it != packs->EndMember(); ++it)
+                    {
+                        if (auto files = it->value.FindMember("files"); files && files->IsArray())
+                        {
+                            for (auto& file : *files)
+                            {
+                                String name = file;
+                                if (name.StartsWith("Data/"))
+                                    mPackFiles.Add(name.SubStr(5));
+                            }
+                        }
+                    }
+                }
+            }
+
+            mPackFiles.Sort([](const String& a, const String& b) { return a < b; });
+        }
+
+        if (mPackFiles.IsEmpty() || path.IsEmpty())
+            return false;
+
+        int low = 0, high = mPackFiles.Count();
+        while (low < high)
+        {
+            int middle = (low + high)/2;
+            if (mPackFiles[middle] < path)
+                low = middle + 1;
+            else
+                high = middle;
+        }
+
+        for (int i = low; i < mPackFiles.Count() && mPackFiles[i].StartsWith(path); i++)
+        {
+            if (mPackFiles[i].SubStr(path.Length()).StartsWith(AssetsPacks::partsSuffix + "/"))
+                continue;
+
+            return !o2FileSystem.IsFileExist(GetBuiltAssetsPath() + mPackFiles[i]);
+        }
+
+        return false;
     }
 
     bool Assets::IsAssetExist(const String& path) const
@@ -674,6 +756,22 @@ namespace o2
         return gBackgroundRebuild;
 #endif
     }
+#endif
+
+    void Assets::ForgetCachedAssets(const Vector<UID>& ids)
+    {
+        for (auto& id : ids)
+        {
+            AssetRef<Asset> cached;
+            if (mCachedAssetsByUID.TryGetValue(id, cached) && cached)
+                RemoveAssetCache(cached.Get());
+        }
+    }
+
+    bool Assets::IsAssetCached(const UID& id) const
+    {
+        return mCachedAssetsByUID.ContainsKey(id);
+    }
 
     void Assets::RefreshCachedAssetsInfo(const Ref<AssetsTree>& tree)
     {
@@ -836,5 +934,4 @@ namespace o2
 
         return changedAssetsUIDs;
     }
-#endif
 }

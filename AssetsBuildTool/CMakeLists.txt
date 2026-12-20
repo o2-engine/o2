@@ -39,6 +39,7 @@ target_sources(o2AssetsBuilder PRIVATE ${o2AssetsBuilder_SOURCES} ${o2AssetsBuil
 target_link_libraries(o2AssetsBuilder 
     PUBLIC
     o2Framework
+    webpencoder
 )
 
 if(WIN32)

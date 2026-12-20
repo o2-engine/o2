@@ -476,6 +476,9 @@ namespace o2
         // Saves data to string
         String SaveAsString(Format format = Format::JSON) const;
 
+        // Saves data to a JSON string without spaces and line breaks
+        String SaveAsCompactString() const;
+
     protected:
         ChunkPoolAllocator mAllocator;
 

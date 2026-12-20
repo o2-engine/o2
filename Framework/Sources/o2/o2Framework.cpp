@@ -1,4 +1,6 @@
 extern void __RegisterEnum__o2__HapticFeedback();
+extern void __RegisterEnum__o2__SoundAsset__Encoding();
+extern void __RegisterEnum__o2__PackDelivery();
 extern void __RegisterEnum__o2__HttpMethod();
 extern void __RegisterEnum__o2__HttpError();
 extern void __RegisterEnum__o2__HttpCachePolicy();
@@ -125,6 +127,8 @@ extern void __RegisterClass__o2__SceneAsset();
 extern void __RegisterClass__o2__ShaderAsset();
 extern void __RegisterClass__o2__SkinnedModelAsset();
 extern void __RegisterClass__o2__SoundAsset();
+extern void __RegisterClass__o2__SoundAsset__PlatformMeta();
+extern void __RegisterClass__o2__SoundAsset__Meta();
 extern void __RegisterClass__o2__SpineAsset();
 extern void __RegisterClass__o2__SpineAtlasAsset();
 extern void __RegisterClass__o2__VectorFontAsset();
@@ -135,6 +139,10 @@ extern void __RegisterClass__o2__VertexShaderAsset();
 extern void __RegisterClass__o2__VertexShaderAsset__Meta();
 extern void __RegisterClass__o2__VideoAsset();
 extern void __RegisterClass__o2__AssetsLineConfig();
+extern void __RegisterClass__o2__PackSettings();
+extern void __RegisterClass__o2__PackSplitDeps();
+extern void __RegisterClass__o2__PackSplit();
+extern void __RegisterClass__o2__PacksConfig();
 extern void __RegisterClass__o2__Physics3DConfig();
 extern void __RegisterClass__o2__PhysicsConfig();
 extern void __RegisterClass__o2__ProjectConfig();
@@ -315,6 +323,8 @@ extern void __RegisterClass__o2__TimeStamp();
 extern void InitializeTypeso2Framework()
 {
     __RegisterEnum__o2__HapticFeedback();
+    __RegisterEnum__o2__SoundAsset__Encoding();
+    __RegisterEnum__o2__PackDelivery();
     __RegisterEnum__o2__HttpMethod();
     __RegisterEnum__o2__HttpError();
     __RegisterEnum__o2__HttpCachePolicy();
@@ -441,6 +451,8 @@ extern void InitializeTypeso2Framework()
     __RegisterClass__o2__ShaderAsset();
     __RegisterClass__o2__SkinnedModelAsset();
     __RegisterClass__o2__SoundAsset();
+    __RegisterClass__o2__SoundAsset__PlatformMeta();
+    __RegisterClass__o2__SoundAsset__Meta();
     __RegisterClass__o2__SpineAsset();
     __RegisterClass__o2__SpineAtlasAsset();
     __RegisterClass__o2__VectorFontAsset();
@@ -451,6 +463,10 @@ extern void InitializeTypeso2Framework()
     __RegisterClass__o2__VertexShaderAsset__Meta();
     __RegisterClass__o2__VideoAsset();
     __RegisterClass__o2__AssetsLineConfig();
+    __RegisterClass__o2__PackSettings();
+    __RegisterClass__o2__PackSplitDeps();
+    __RegisterClass__o2__PackSplit();
+    __RegisterClass__o2__PacksConfig();
     __RegisterClass__o2__Physics3DConfig();
     __RegisterClass__o2__PhysicsConfig();
     __RegisterClass__o2__ProjectConfig();

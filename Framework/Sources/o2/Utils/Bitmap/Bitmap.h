@@ -14,7 +14,7 @@ namespace o2
     class Bitmap: public RefCounterable
     {
     public:
-        enum class ImageType { Auto = 0, Png };
+        enum class ImageType { Auto = 0, Png, WebP };
 
     public:
         PROPERTIES(Bitmap);
@@ -111,6 +111,10 @@ namespace o2
         UInt8*      mData;     // Data array
         Vec2I       mSize;     // Size of image, in pixels
         String      mFilename; // File name. Empty if no file
+
+    protected:
+        // Decodes the data by its content: WebP, PNG, then the stb formats
+        bool LoadAuto(const UInt8* data, UInt size);
     };
 }
 // --- META ---

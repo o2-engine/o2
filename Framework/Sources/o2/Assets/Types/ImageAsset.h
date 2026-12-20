@@ -104,6 +104,10 @@ namespace o2
         {
             TextureFormat format = TextureFormat::R8G8B8A8; // Texture format @SERIALIZABLE
 
+            Bitmap::ImageType fileFormat = Bitmap::ImageType::Auto; // Built file format, Auto keeps the source file @SERIALIZABLE
+            int               quality = 90;                         // WebP quality, 0..100 @SERIALIZABLE
+            bool              lossless = false;                     // WebP without losses @SERIALIZABLE
+
             bool operator==(const PlatformMeta& other) const;
 
             SERIALIZABLE(PlatformMeta);
@@ -229,6 +233,9 @@ END_META;
 CLASS_FIELDS_META(o2::ImageAsset::PlatformMeta)
 {
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(TextureFormat::R8G8B8A8).NAME(format);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Bitmap::ImageType::Auto).NAME(fileFormat);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(90).NAME(quality);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(lossless);
 }
 END_META;
 CLASS_METHODS_META(o2::ImageAsset::PlatformMeta)

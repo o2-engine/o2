@@ -13,6 +13,9 @@ namespace o2
     // Writes data into json string
     void WriteJson(String& str, const DataDocument& document);
 
+    // Writes data into json string without spaces and line breaks
+    void WriteJsonCompact(String& str, const DataDocument& document);
+
     // -------------------------------------------------------------------
     // Json data document parser handler. Build DataDocument DOM structure
     // -------------------------------------------------------------------

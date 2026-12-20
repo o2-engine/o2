@@ -1,4 +1,5 @@
 #pragma once
+#include "o2/Assets/Types/SoundAsset.h"
 #include "o2/Utils/Serialization/Serializable.h"
 
 namespace o2
@@ -26,6 +27,8 @@ namespace o2
 
             Map<Platform, Map<TextureCompression, String>> formatCommands; // Compression tool commands per host platform @SERIALIZABLE
 
+            Map<Platform, Map<SoundAsset::Encoding, String>> soundCommands; // Sound encoder commands per host platform: {input} {output} {bitrate} @SERIALIZABLE
+
             SERIALIZABLE(Config);
         };
 
@@ -43,6 +46,7 @@ END_META;
 CLASS_FIELDS_META(o2::ImageCompressor::Config)
 {
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(formatCommands);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(soundCommands);
 }
 END_META;
 CLASS_METHODS_META(o2::ImageCompressor::Config)

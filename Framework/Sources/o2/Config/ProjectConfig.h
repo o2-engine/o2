@@ -1,6 +1,7 @@
 #pragma once
 
 #include "o2/Config/AssetsLineConfig.h"
+#include "o2/Config/PacksConfig.h"
 #include "o2/Config/PhysicsConfig.h"
 #include "o2/Config/Physics3DConfig.h"
 #include "o2/Utils/Property.h"
@@ -32,6 +33,8 @@ namespace o2
         Physics3DConfig physics3D; // 3D physics world config @SERIALIZABLE
 
         AssetsLineConfig assetsLine; // Link to an AssetsLine project the pipelines sync with @SERIALIZABLE
+
+        PacksConfig packs; // Packs of assets downloaded after the game is installed: their settings and the split data @SERIALIZABLE
 
     public:
         // Default constructor
@@ -105,6 +108,7 @@ CLASS_FIELDS_META(o2::ProjectConfig)
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(physics);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(physics3D);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(assetsLine);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().NAME(packs);
     FIELD().PROTECTED().SERIALIZABLE_ATTRIBUTE().NAME(mProjectName);
     FIELD().PROTECTED().NAME(mPlatform);
     FIELD().PROTECTED().NAME(mLoadedState);

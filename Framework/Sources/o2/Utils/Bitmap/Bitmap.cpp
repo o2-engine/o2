@@ -3,8 +3,10 @@
 
 #include "o2/Utils/Bitmap/PngFormat.h"
 #include "o2/Utils/Bitmap/StbImageFormat.h"
+#include "o2/Utils/Bitmap/WebPFormat.h"
 #include "o2/Utils/Debug/Debug.h"
 #include "o2/Utils/Debug/Profiling/NanoProfiler.h"
+#include "o2/Utils/FileSystem/File.h"
 #include "o2/Utils/Reflection/Reflection.h"
 
 #include <algorithm>
@@ -92,19 +94,27 @@ namespace o2
 
         if (type == ImageType::Png)
             return LoadPngImage(fileName, this, true);
-        else
+
+        if (type == ImageType::WebP)
+            return LoadWebPImage(fileName, this, true);
+
+        InFile file(fileName);
+        if (!file.IsOpened())
         {
-            if (LoadPngImage(fileName, this, false))
-                return true;
-
-            if (LoadStbImage(fileName, this, false))
-                return true;
-
-            o2Debug.LogError("Can't load image '" + fileName + "': unknown format");
+            o2Debug.LogError("Can't open image '" + fileName + "'");
+            mFilename = "";
+            return false;
         }
 
-        mFilename = "";
+        Vector<UInt8> bytes;
+        bytes.Resize((int)file.GetDataSize());
+        file.ReadData(bytes.Data(), (UInt)bytes.Count());
 
+        if (LoadAuto(bytes.Data(), (UInt)bytes.Count()))
+            return true;
+
+        o2Debug.LogError("Can't load image '" + fileName + "': unknown format");
+        mFilename = "";
         return false;
     }
 
@@ -115,14 +125,22 @@ namespace o2
         if (type == ImageType::Png)
             return LoadPngImageFromMemory(data, size, this, true);
 
-        if (LoadPngImageFromMemory(data, size, this, false))
-            return true;
+        if (type == ImageType::WebP)
+            return LoadWebPImageFromMemory(data, size, this, true);
 
-        if (LoadStbImageFromMemory(data, size, this, false))
+        if (LoadAuto(data, size))
             return true;
 
         o2Debug.LogError("Can't load image from memory: unknown format");
         return false;
+    }
+
+    bool Bitmap::LoadAuto(const UInt8* data, UInt size)
+    {
+        if (IsWebPData(data, size))
+            return LoadWebPImageFromMemory(data, size, this, false);
+
+        return LoadPngImageFromMemory(data, size, this, false) || LoadStbImageFromMemory(data, size, this, false);
     }
 
     bool Bitmap::Save(const String& fileName, ImageType type) const
@@ -714,6 +732,7 @@ ENUM_META(o2::Bitmap::ImageType, o2__Bitmap__ImageType)
 {
     ENUM_ENTRY(Auto);
     ENUM_ENTRY(Png);
+    ENUM_ENTRY(WebP);
 }
 END_ENUM_META;
 // --- END META ---

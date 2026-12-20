@@ -19,7 +19,17 @@ namespace o2
 
     bool AssetMeta::IsEqual(AssetMeta* other) const
     {
-        return GetAssetType() == other->GetAssetType() && mId == other->mId;
+        return GetAssetType() == other->GetAssetType() && mId == other->mId && mPack == other->mPack;
+    }
+
+    const String& AssetMeta::GetPack() const
+    {
+        return mPack;
+    }
+
+    void AssetMeta::SetPack(const String& pack)
+    {
+        mPack = pack;
     }
 
     const UID& AssetMeta::ID() const

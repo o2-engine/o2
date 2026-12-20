@@ -26,6 +26,10 @@ namespace o2
         // Returns data as JSON text @SCRIPTABLE
         String GetJson() const;
 
+        // Returns the JSON text of the part of this asset the assets builder put into the pack, empty while the pack is
+        // not here: {"pack", "from", "items"} (PackSplit) @SCRIPTABLE
+        String GetPartJson(const String& pack) const;
+
         // Returns extensions string
         static Vector<String> GetFileExtensions();
 
@@ -69,6 +73,7 @@ CLASS_METHODS_META(o2::DataAsset)
     FUNCTION().PUBLIC().CONSTRUCTOR();
     FUNCTION().PUBLIC().CONSTRUCTOR(const DataAsset&);
     FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetJson);
+    FUNCTION().PUBLIC().SCRIPTABLE_ATTRIBUTE().SIGNATURE(String, GetPartJson, const String&);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(Vector<String>, GetFileExtensions);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(String, GetEditorIcon);
     FUNCTION().PUBLIC().SIGNATURE_STATIC(int, GetEditorSorting);

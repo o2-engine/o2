@@ -11,7 +11,7 @@ Assets and folders can be moved into folders via drag'n'drop. They can be copied
 
 New assets are created through the context menu, the Create item.
 
-Clicking an asset selects it, and the Properties window shows its settings. There, for example, atlas and texture parameters and font styles can be changed.
+Clicking an asset selects it, and the Properties window shows its settings. There, for example, atlas and texture parameters and font styles can be changed. Under the path is the Pack drop-down, the [pack](/Docs/en/Editor/Packs/packs.md) the asset goes into; a selected folder shows it too.
 
 Some asset types support drag'n'drop into the hierarchy or the scene: textures and prototypes. Just drag them to the desired place.
 
@@ -40,4 +40,4 @@ Previews of the other assets in the Properties window: a font - lines of text of
 
 When an atlas is selected, its parameters are shown in the Properties window as well.
 
-It has common atlas settings (Common) and platform-specific ones (you likely don't need those). The common settings define the maximum atlas page size (an atlas may be packed into several pages), the compression format and the padding between textures when packing.
+It has common atlas settings (Common) and platform-specific ones (you likely don't need those). The common settings define the maximum atlas page size (an atlas may be packed into several pages), the compression format and the padding between textures when packing. Without compression the pages are stored as PNG or, by File Format, as WebP (File Quality, Lossless). An image and a sound have the same Common and platform settings in their meta: an image - File Format (Auto keeps the source file, Png, WebP), Quality, Lossless; a sound - Encoding (Auto, Adpcm for short effects, Mp3 for music) and Bitrate ([built formats](/Docs/en/Architecture/LowLevel/assets.md)).

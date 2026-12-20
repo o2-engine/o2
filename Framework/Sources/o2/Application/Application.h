@@ -119,6 +119,13 @@ namespace o2
         // Returns graphics scale
 		float GetGraphicsScale() const override;
 
+        // The platform tells the application went out of sight or came back, on the main thread: OnActivated/OnDeactivated,
+        // onActivated/onDeactivated and the application events listeners, once per change
+        void SetActive(bool active);
+
+        // Returns false while the application is out of sight
+        bool IsActive() const;
+
 		// Returns application's path
 		String GetBinPath() const override;
 
@@ -184,6 +191,8 @@ namespace o2
         Vec2F mCursorCorrectionDelta;             // Cursor corrections delta - result of infinite cursors offset
         
         float mGraphicsScale = 1.0f; // Application graphics scale. Used in mac for retina displays
+
+        bool mIsActive = true; // False while the application is out of sight
 
         Vec2I  mWindowedSize; // Size of window
 
@@ -255,6 +264,7 @@ CLASS_FIELDS_META(o2::Application)
     FIELD().PROTECTED().DEFAULT_VALUE(false).NAME(mCursorInfiniteModeEnabled);
     FIELD().PROTECTED().NAME(mCursorCorrectionDelta);
     FIELD().PROTECTED().DEFAULT_VALUE(1.0f).NAME(mGraphicsScale);
+    FIELD().PROTECTED().DEFAULT_VALUE(true).NAME(mIsActive);
     FIELD().PROTECTED().NAME(mWindowedSize);
 }
 END_META;
@@ -284,6 +294,8 @@ CLASS_METHODS_META(o2::Application)
     FUNCTION().PUBLIC().SIGNATURE(void, SetCursorInfiniteMode, bool);
     FUNCTION().PUBLIC().SIGNATURE(bool, IsCursorInfiniteModeOn);
     FUNCTION().PUBLIC().SIGNATURE(float, GetGraphicsScale);
+    FUNCTION().PUBLIC().SIGNATURE(void, SetActive, bool);
+    FUNCTION().PUBLIC().SIGNATURE(bool, IsActive);
     FUNCTION().PUBLIC().SIGNATURE(String, GetBinPath);
 #if  defined PLATFORM_WINDOWS
     FUNCTION().PUBLIC().SIGNATURE(void, Initialize);

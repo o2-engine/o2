@@ -445,7 +445,7 @@ namespace o2
     struct HasRefCounterMethod<T, std::void_t<decltype(std::declval<const T&>().GetStrongReferencesCount())>> : std::true_type {};
 
     template<typename _type>
-    void ScriptValue::SetContainingObject(_type* object)
+    void ScriptValue::SetContainingObject(_type* object, bool hold)
     {
         if (!object)
         {
@@ -455,7 +455,16 @@ namespace o2
 
         if constexpr (HasRefCounterMethod<_type>::value)
         {
-            auto dataContainer = CreateContainer<DataContainer<Ref<_type>>>(Ref<_type>(object));
+            IDataContainer* dataContainer = nullptr;
+            if constexpr (std::is_base_of<IObject, _type>::value)
+            {
+                if (!hold)
+                    dataContainer = (IDataContainer*)CreateContainer<PointerDataContainer<_type>>(object);
+            }
+
+            if (!dataContainer)
+                dataContainer = (IDataContainer*)CreateContainer<DataContainer<Ref<_type>>>(Ref<_type>(object));
+
             jerry_set_object_native_pointer(jvalue, (IDataContainer*)dataContainer, &GetDataDeleter().info);
         }
         else if constexpr (std::is_base_of<IObject, _type>::value)

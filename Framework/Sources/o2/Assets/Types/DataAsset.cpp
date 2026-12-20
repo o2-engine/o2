@@ -1,6 +1,9 @@
 #include "o2/stdafx.h"
 #include "DataAsset.h"
 
+#include "o2/Assets/AssetsPacks.h"
+#include "o2/Utils/FileSystem/FileSystem.h"
+
 #include "o2/Assets/Assets.h"
 
 namespace o2
@@ -28,6 +31,12 @@ namespace o2
     Vector<String> DataAsset::GetFileExtensions()
     {
         return { "json" };
+    }
+
+    String DataAsset::GetPartJson(const String& pack) const
+    {
+        String path = GetBuiltFullPath() + AssetsPacks::partsSuffix + "/" + pack + ".json";
+        return o2FileSystem.IsFileExist(path) ? o2FileSystem.ReadFile(path) : String();
     }
 
     void DataAsset::LoadData(const String& path)

@@ -813,6 +813,13 @@ namespace o2
         //return XmlDataFormat::SaveDataDoc(*this);
     }
 
+    String DataDocument::SaveAsCompactString() const
+    {
+        String buf;
+        WriteJsonCompact(buf, *this);
+        return buf;
+    }
+
     DataValue::Flags operator&(const DataValue::Flags& a, const DataValue::Flags& b)
     {
         return static_cast<DataValue::Flags>(

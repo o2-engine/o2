@@ -1,6 +1,9 @@
 #include "o2/stdafx.h"
 #include "AssetsTree.h"
 
+#include <mutex>
+#include <unordered_map>
+
 #include "o2/Assets/Types/BinaryAsset.h"
 #include "o2/Assets/Types/FolderAsset.h"
 #include "o2/Utils/Debug/Debug.h"
@@ -184,6 +187,35 @@ namespace o2
         }
     }
 
+    const Type* AssetsTree::GetExtendedMetaType(const Type* metaType)
+    {
+        static std::mutex mutex;
+        static std::unordered_map<const Type*, const Type*> cache;
+
+        std::lock_guard<std::mutex> lock(mutex);
+        auto found = cache.find(metaType);
+        if (found != cache.end())
+            return found->second;
+
+        const Type* result = nullptr;
+        auto base = DynamicCast<AssetMeta>(metaType->CreateSampleRef());
+        if (base)
+        {
+            for (auto derived : metaType->GetDerivedTypes(false))
+            {
+                auto sample = DynamicCast<AssetMeta>(derived->CreateSampleRef());
+                if (sample && sample->GetAssetType() == base->GetAssetType())
+                {
+                    result = derived;
+                    break;
+                }
+            }
+        }
+
+        cache[metaType] = result;
+        return result;
+    }
+
     Ref<AssetInfo> AssetsTree::LoadAssetNode(const String& path, Ref<AssetInfo> parent, const TimeStamp& time)
     {
         DataDocument metaData;
@@ -199,6 +231,16 @@ namespace o2
             // An asset type unknown to this build (an editor-only type) is handled as the standard binary asset, keeping its id
             metaData["Type"] = TypeOf(DefaultAssetMeta<BinaryAsset>).GetName();
             metaData.Get<Ref<AssetMeta>>(mmeta);
+        }
+
+        // A meta saved before its asset type got a meta class of its own is read as that class, keeping its id
+        if (mmeta && metaData.IsObject())
+        {
+            if (auto extended = GetExtendedMetaType(&mmeta->GetType()))
+            {
+                metaData["Type"] = extended->GetName();
+                metaData.Get<Ref<AssetMeta>>(mmeta);
+            }
         }
 
         Ref<AssetInfo> asset = mmake<AssetInfo>();

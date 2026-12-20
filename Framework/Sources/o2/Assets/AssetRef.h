@@ -170,10 +170,18 @@ namespace o2
         static AssetRef<_asset_type> CreateAsset(_args ... args);
 
     protected:
-        bool             mIsInstance = false; // Is this reference owner of asset
-        Ref<_asset_type> mPtr;                // Asset reference
+        bool                     mIsInstance = false;  // Is this reference owner of asset
+        mutable Ref<_asset_type> mPtr;                 // Asset reference
+        mutable UID              mPendingId = UID::empty; // An asset of a pack not here yet: resolved on use when it comes
+        mutable int              mPendingVersion = -1; // The content version it was last tried at
 
     protected:
+        // Takes the asset of the pack that came since the last try
+        void ResolvePending() const;
+
+        // Keeps the id of an asset of a pack not here yet
+        void SetPending(const UID& id);
+
         // Beginning serialization callback - writes path and id
         void OnSerialize(DataValue& node) const override;
 
@@ -258,12 +266,18 @@ namespace o2
     template<typename _asset_type>
     AssetRef<_asset_type>::AssetRef(const String& path):
         mPtr(o2Assets.GetAssetRefByType<_asset_type>(path))
-    {}
+    {
+        if (!mPtr && o2Assets.IsAssetPending(path))
+            SetPending(o2Assets.GetAssetId(path));
+    }
 
     template<typename _asset_type>
     AssetRef<_asset_type>::AssetRef(const UID& id):
         mPtr(o2Assets.GetAssetRefByType<_asset_type>(id))
-    {}
+    {
+        if (!mPtr && o2Assets.IsAssetPending(id))
+            SetPending(id);
+    }
 
     template<typename _asset_type>
     AssetRef<_asset_type>::AssetRef(_asset_type* ptr) :
@@ -290,19 +304,21 @@ namespace o2
     template<typename _asset_type>
     template<typename _other_type, typename _enable>
     AssetRef<_asset_type>::AssetRef(const AssetRef<_other_type>& other) :
-        mPtr(other.mPtr), mIsInstance(other.mIsInstance)
+        mIsInstance(other.mIsInstance), mPtr(other.mPtr), mPendingId(other.mPendingId), mPendingVersion(other.mPendingVersion)
     {}
 
     template<typename _asset_type>
     template<typename _other_type, typename>
     AssetRef<_asset_type>::AssetRef(AssetRef<_other_type>&& other) :
-        mPtr(std::move(other.mPtr)), mIsInstance(other.mIsInstance)
+        mIsInstance(other.mIsInstance), mPtr(std::move(other.mPtr)), mPendingId(other.mPendingId), mPendingVersion(other.mPendingVersion)
     {}
 
     template<typename _asset_type>
     bool AssetRef<_asset_type>::operator==(const AssetRef<_asset_type>& other) const
     {
-        return mPtr == other.mPtr && mIsInstance == other.mIsInstance;
+        ResolvePending();
+        other.ResolvePending();
+        return mPtr == other.mPtr && mIsInstance == other.mIsInstance && mPendingId == other.mPendingId;
     }
 
     template<typename _asset_type>
@@ -314,7 +330,7 @@ namespace o2
     template<typename _asset_type>
     bool AssetRef<_asset_type>::operator!=(const AssetRef<_asset_type>& other) const
     {
-        return mPtr != other.mPtr || mIsInstance != other.mIsInstance;
+        return !(*this == other);
     }
 
     template<typename _asset_type>
@@ -329,6 +345,8 @@ namespace o2
     {
         mPtr = other.mPtr;
         mIsInstance = other.mIsInstance;
+        mPendingId = other.mPendingId;
+        mPendingVersion = other.mPendingVersion;
         return *this;
     }
 
@@ -338,6 +356,7 @@ namespace o2
 	{
 		mPtr = other;
 		mIsInstance = false;
+		mPendingId = UID::empty;
 		return *this;
 	}
 
@@ -345,6 +364,7 @@ namespace o2
     AssetRef<_asset_type>& AssetRef<_asset_type>::operator=(std::nullptr_t)
     {
         mPtr = nullptr;
+        mPendingId = UID::empty;
         return *this;
     }
 
@@ -357,6 +377,7 @@ namespace o2
     template<typename _asset_type>
     bool AssetRef<_asset_type>::IsValid() const
     {
+        ResolvePending();
         return mPtr.IsValid();
     }
 
@@ -369,43 +390,74 @@ namespace o2
     template<typename _asset_type>
     AssetRef<_asset_type>::operator Ref<_asset_type>() const
     {
+        ResolvePending();
         return mPtr;
     }
 
     template<typename _asset_type>
     _asset_type& AssetRef<_asset_type>::operator*() const
     {
+        ResolvePending();
         return *mPtr;
     }
 
     template<typename _asset_type>
     _asset_type* AssetRef<_asset_type>::operator->() const
     {
+        ResolvePending();
         return mPtr.Get();
     }
 
     template<typename _asset_type>
     _asset_type* AssetRef<_asset_type>::Get()
     {
+        ResolvePending();
         return mPtr.Get();
     }
 
     template<typename _asset_type>
     const _asset_type* AssetRef<_asset_type>::Get() const
     {
+        ResolvePending();
         return mPtr.Get();
     }
 
     template<typename _asset_type>
     Ref<_asset_type>& AssetRef<_asset_type>::GetRef()
     {
+        ResolvePending();
         return mPtr;
     }
 
     template<typename _asset_type>
     const Ref<_asset_type>& AssetRef<_asset_type>::GetRef() const
     {
+        ResolvePending();
         return mPtr;
+    }
+
+    template<typename _asset_type>
+    void AssetRef<_asset_type>::ResolvePending() const
+    {
+        if (mPtr || mPendingId == UID::empty || !Assets::IsSingletonInitialzed())
+            return;
+
+        int version = o2Assets.GetContentVersion();
+        if (version == mPendingVersion)
+            return;
+
+        mPendingVersion = version;
+        mPtr = o2Assets.GetAssetRefByType<_asset_type>(mPendingId).mPtr;
+        if (mPtr)
+            mPendingId = UID::empty;
+    }
+
+    template<typename _asset_type>
+    void AssetRef<_asset_type>::SetPending(const UID& id)
+    {
+        mPtr = nullptr;
+        mPendingId = id;
+        mPendingVersion = o2Assets.GetContentVersion();
     }
 
     template<typename _asset_type>
@@ -437,6 +489,7 @@ namespace o2
     {
         mPtr = Ref(dynamic_cast<_asset_type*>(asset));
         mIsInstance = false;
+        mPendingId = UID::empty;
     }
 
     template<typename _asset_type>
@@ -444,6 +497,7 @@ namespace o2
     {
         mPtr = Ref(dynamic_cast<_asset_type*>(asset));
         mIsInstance = true;
+        mPendingId = UID::empty;
     }
 
     template<typename _asset_type>
@@ -513,6 +567,11 @@ namespace o2
                 node["path"] = mPtr->GetPath();
             }
         }
+        else if (mPendingId != UID::empty)
+        {
+            node["id"] = mPendingId.ToString();
+            node["path"] = o2Assets.GetAssetPath(mPendingId);
+        }
     }
 
     template<typename _asset_type>
@@ -520,6 +579,7 @@ namespace o2
     {
         mPtr = nullptr;
         mIsInstance = false;
+        mPendingId = UID::empty;
 
         if (auto instanceNode = node.FindMember("instance"))
         {
@@ -532,7 +592,13 @@ namespace o2
         }
         else if (auto idNode = node.FindMember("id"))
         {
-            mPtr = o2Assets.GetAssetRefByType<_asset_type>((UID)(*idNode));
+            UID id = (UID)(*idNode);
+            mPtr = o2Assets.GetAssetRefByType<_asset_type>(id);
+            if (!mPtr && o2Assets.IsAssetPending(id))
+            {
+                SetPending(id);
+                return;
+            }
 
             // The id may belong to another assets tree revision; recover through the path
             if (!mPtr)
@@ -558,6 +624,8 @@ namespace o2
             String path;
             pathNode->Get(path);
             mPtr = o2Assets.GetAssetRefByType<_asset_type>(path);
+            if (!mPtr && o2Assets.IsAssetPending(path))
+                SetPending(o2Assets.GetAssetId(path));
         }
     }
 

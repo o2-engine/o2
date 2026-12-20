@@ -709,6 +709,76 @@ TEST(ScriptValue, ArrayReadReplacesExistingArray) {
     EXPECT_FLOAT_EQ(value.GetElement(0).ToNumber(), 7.0f);
 }
 
+// A global object is called in place by its path; scripts don't hold it, and null takes it away
+TEST(ScriptValue, GlobalObjectIsCalledInPlaceAndNotHeld) {
+    auto obj = mmake<TestScriptObject>();
+    auto references = obj->GetStrongReferencesCount();
+
+    o2Scripts.SetGlobalObject("globalObjectTest.services.Thing", obj.Get());
+    EXPECT_EQ(obj->GetStrongReferencesCount(), references);
+
+    EXPECT_EQ(o2Scripts.Eval("globalObjectTest.services.Thing.Add(2, 3)").GetValue<int>(), 5);
+    o2Scripts.Eval("globalObjectTest.services.Thing.SetAll(7, 'seven', 2)");
+    EXPECT_EQ(obj->value, 7);
+    EXPECT_EQ(obj->name, "seven");
+    EXPECT_EQ(o2Scripts.Eval("globalObjectTest.services.Thing.value").GetValue<int>(), 7);
+
+    o2Scripts.CollectGarbage();
+    EXPECT_EQ(obj->GetStrongReferencesCount(), references);
+
+    o2Scripts.SetGlobalObject<TestScriptObject>("globalObjectTest.services.Thing", nullptr);
+    EXPECT_TRUE(o2Scripts.Eval("globalObjectTest.services.Thing === undefined").GetValue<bool>());
+}
+
+// JSON-like data goes to scripts as plain objects and arrays, and comes back
+TEST(ScriptValue, DataDocumentGoesToScriptsAndBack) {
+    DataDocument data;
+    data["name"].Set(String("packs"));
+    data["count"].Set(3);
+    data["list"].SetArray();
+    data["list"].AddElement().Set(true);
+    data["list"].AddElement().Set(String("x"));
+
+    o2Scripts.GetGlobal().SetProperty("dataDocumentTest_value", ScriptValue(data));
+    EXPECT_EQ(o2Scripts.Eval("dataDocumentTest_value.name + dataDocumentTest_value.count").ToString(), "packs3");
+    EXPECT_TRUE(o2Scripts.Eval("Array.isArray(dataDocumentTest_value.list) && dataDocumentTest_value.list[1] === 'x'").GetValue<bool>());
+
+    DataDocument back = o2Scripts.Eval("({ a: 1, nested: { b: [true, 'y'] } })").GetValue<DataDocument>();
+    EXPECT_EQ((int)back["a"], 1);
+    ASSERT_TRUE(back["nested"]["b"].IsArray());
+    EXPECT_EQ(back["nested"]["b"].GetElementsCount(), 2);
+}
+
+// Every call of a method with JSON-like result makes a new script object and leaves the other values alone
+TEST(ScriptValue, DataDocumentResultsOfRepeatedCallsAreIndependent) {
+    auto obj = mmake<TestScriptObject>();
+    obj->value = 4;
+    obj->name = "four";
+
+    o2Scripts.SetGlobalObject("repeatedDataTest.thing", obj.Get());
+    EXPECT_TRUE(o2Scripts.Eval("var repeatedDataTest_all = [];"
+                               "for (var i = 0; i < 50; i++) repeatedDataTest_all.push(repeatedDataTest.thing.GetInfo());"
+                               "repeatedDataTest_all.every(function(x) { return x.value == 4 && x.name == 'four'; }) &&"
+                               "repeatedDataTest.thing.GetInfo().value == 4 && repeatedDataTest.thing.GetInfo().name == 'four' &&"
+                               "repeatedDataTest.thing.Add(1, 2) == 3").GetValue<bool>());
+
+    o2Scripts.SetGlobalObject<TestScriptObject>("repeatedDataTest.thing", nullptr);
+}
+
+// A callback the script left out reaches C++ as an empty function, not as a call of undefined
+TEST(ScriptValue, MissingCallbackIsAnEmptyFunction) {
+    auto missing = ScriptValue().GetValue<Function<void(bool)>>();
+    EXPECT_FALSE((bool)missing);
+
+    bool called = false;
+    o2Scripts.GetGlobal().SetProperty("missingCallbackTest_flag", ScriptValue(false));
+    auto given = o2Scripts.Eval("(function(ok) { missingCallbackTest_flag = ok; })").GetValue<Function<void(bool)>>();
+    ASSERT_TRUE((bool)given);
+    given(true);
+    called = o2Scripts.GetGlobal().GetProperty("missingCallbackTest_flag").GetValue<bool>();
+    EXPECT_TRUE(called);
+}
+
 // A secondary base's own secondary bases reach the derived prototype whatever order the types
 // registered in (ParticlesEmitterComponent -> ParticlesEmitter -> IAnimation)
 TEST(ScriptValue, SecondaryBasesChainRegardlessOfRegistrationOrder) {

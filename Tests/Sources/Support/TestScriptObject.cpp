@@ -91,6 +91,14 @@ namespace o2
     {
         return value + (linkedPartner ? linkedPartner->value : 0);
     }
+
+    DataDocument TestScriptObject::GetInfo() const
+    {
+        DataDocument res;
+        res["value"].Set(value);
+        res["name"].Set(name);
+        return res;
+    }
 }
 // --- META ---
 

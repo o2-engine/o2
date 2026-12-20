@@ -660,10 +660,6 @@ namespace Editor
             {
                 targets = mSelectedPreloadedAssets.Convert<IObject*>([](const AssetRef<Asset>& x) { return DynamicCast<ActorAsset>(x.GetRef())->GetActor().Get(); });
             }
-            else if (mSelectedPreloadedAssets.All([](const AssetRef<Asset>& x) { return x->GetType() == TypeOf(FolderAsset); }))
-            {
-                targets.Clear();
-            }
             else
             {
                 targets = mSelectedPreloadedAssets.Convert<IObject*>([](const AssetRef<Asset>& x) { return const_cast<Asset*>(x.Get()); });

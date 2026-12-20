@@ -236,6 +236,17 @@ namespace o2
             return EM_FALSE;
         }
 
+#if !IS_EDITOR
+        // A hidden tab is the web's "in the background"; the editor's hidden pane stays as it is (its activation rebuilds assets)
+        EM_BOOL OnVisibilityChanged(int, const EmscriptenVisibilityChangeEvent* e, void*)
+        {
+            if (Application::IsSingletonInitialzed())
+                o2Application.SetActive(!e->hidden);
+
+            return EM_FALSE;
+        }
+#endif
+
         // Button 2 is handled by the pointer-event path (o2_EnablePointerCapture)
         EM_BOOL OnMouseDown(int, const EmscriptenMouseEvent* e, void*)
         {
@@ -370,6 +381,9 @@ namespace o2
         emscripten_set_keydown_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, nullptr, EM_TRUE, OnKeyDown);
         emscripten_set_keyup_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, nullptr, EM_TRUE, OnKeyUp);
         emscripten_set_blur_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, nullptr, EM_TRUE, OnFocusLost);
+#if !IS_EDITOR
+        emscripten_set_visibilitychange_callback(nullptr, EM_TRUE, OnVisibilityChanged);
+#endif
         emscripten_set_mousedown_callback("#canvas", nullptr, EM_TRUE, OnMouseDown);
         emscripten_set_mouseup_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, nullptr, EM_TRUE, OnMouseUp);
         emscripten_set_mousemove_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, nullptr, EM_TRUE, OnMouseMove);

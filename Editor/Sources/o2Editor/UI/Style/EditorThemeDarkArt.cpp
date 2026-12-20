@@ -602,6 +602,8 @@ namespace Editor
             }
             else if (file.StartsWith("UI4_menu_toggled"))
                 RestyleKnob(image, state);
+            else if (file.StartsWith("UI4_list_row_select"))
+                RestyleWash(image, accentDeep, 0.35f);
             else if (file.StartsWith("UI4_Context_menu_select"))
                 RestyleWash(image, accentDeep, 0.8f);
             else if (file.StartsWith("UI4_Context_menu_white") || file.StartsWith("UI_ListBox_selection_hover"))

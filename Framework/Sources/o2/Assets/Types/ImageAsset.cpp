@@ -181,7 +181,8 @@ namespace o2
 
     bool ImageAsset::PlatformMeta::operator==(const PlatformMeta& other) const
     {
-        return format == other.format;
+        return format == other.format && fileFormat == other.fileFormat && quality == other.quality &&
+               lossless == other.lossless;
     }
 
     ImageAsset::PlatformMeta ImageAsset::Meta::GetResultPlatformMeta(Platform platform) const

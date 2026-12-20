@@ -270,23 +270,32 @@ foreach(_o2_quiet_target Box2D zlib libpng freetype pugixml miniaudio pl_mpeg)
     endif()
 endforeach()
 
-# libwebp, the decoder only (git submodule, v1.4.0): the editor reads the WebP images AI providers answer with
-if (O2_EDITOR)
-    file(GLOB LIBWEBP_DECODER_SOURCES CONFIGURE_DEPENDS
-        "${CMAKE_CURRENT_SOURCE_DIR}/libwebp/src/dec/*.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/libwebp/src/dsp/*.c"
-        "${CMAKE_CURRENT_SOURCE_DIR}/libwebp/src/utils/*.c")
-    add_library(webpdecoder STATIC ${LIBWEBP_DECODER_SOURCES})
-    target_include_directories(webpdecoder
-        PUBLIC  "${CMAKE_CURRENT_SOURCE_DIR}/libwebp/src"
-        PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libwebp")
-    set_target_properties(webpdecoder PROPERTIES C_STANDARD 11 FOLDER o2/3rdPartyLibs)
+# libwebp (git submodule, v1.4.0): the decoder in every runtime (built images may be stored as WebP), the encoder for
+# the assets builder
+file(GLOB LIBWEBP_DECODER_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/libwebp/src/dec/*.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/libwebp/src/dsp/*.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/libwebp/src/utils/*.c")
+add_library(webpdecoder STATIC ${LIBWEBP_DECODER_SOURCES})
+target_include_directories(webpdecoder
+    PUBLIC  "${CMAKE_CURRENT_SOURCE_DIR}/libwebp/src"
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libwebp")
+file(GLOB LIBWEBP_ENCODER_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/libwebp/src/enc/*.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/libwebp/sharpyuv/*.c")
+add_library(webpencoder STATIC ${LIBWEBP_ENCODER_SOURCES})
+target_include_directories(webpencoder
+    PUBLIC  "${CMAKE_CURRENT_SOURCE_DIR}/libwebp/src"
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/libwebp")
+target_link_libraries(webpencoder PUBLIC webpdecoder)
+foreach(_o2_webp_target webpdecoder webpencoder)
+    set_target_properties(${_o2_webp_target} PROPERTIES C_STANDARD 11 FOLDER o2/3rdPartyLibs)
     if (MSVC)
-        target_compile_options(webpdecoder PRIVATE /w ${O2_MSVC_MP_FLAG})
+        target_compile_options(${_o2_webp_target} PRIVATE /w ${O2_MSVC_MP_FLAG})
     else()
-        target_compile_options(webpdecoder PRIVATE -w)
+        target_compile_options(${_o2_webp_target} PRIVATE -w)
     endif()
-endif()
+endforeach()
 
 # spine-cpp of the Spine runtimes (git submodule, the 4.2 line: the format of Spine 4.2 exports)
 file(GLOB SPINE_CPP_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/spine-runtimes/spine-cpp/spine-cpp/src/spine/*.cpp")

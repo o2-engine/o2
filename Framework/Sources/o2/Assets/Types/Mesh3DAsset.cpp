@@ -2,7 +2,9 @@
 #include "Mesh3DAsset.h"
 
 #include "o2/Assets/Assets.h"
+#include "o2/Render/Meshes/Mesh3DBinaryFormat.h"
 #include "o2/Render/Meshes/ObjMeshFormat.h"
+#include "o2/Utils/FileSystem/File.h"
 #include "o2/Utils/FileSystem/FileSystem.h"
 
 namespace o2
@@ -52,6 +54,25 @@ namespace o2
 
     void Mesh3DAsset::LoadData(const String& path)
     {
+        InFile file(path);
+        if (file.IsOpened())
+        {
+            Vector<UInt8> bytes;
+            bytes.Resize((int)file.GetDataSize());
+            file.ReadData(bytes.Data(), (UInt)bytes.Count());
+            if (Mesh3DBinaryFormat::IsBinary(bytes.Data(), (UInt)bytes.Count()))
+            {
+                Mesh3DData data;
+                String error;
+                if (Mesh3DBinaryFormat::Read(bytes.Data(), (UInt)bytes.Count(), data, &error))
+                    SetFromPrimitive(data);
+                else
+                    o2Debug.LogError("Failed to load binary mesh " + path + ": " + error);
+
+                return;
+            }
+        }
+
         if (FileSystem::GetFileExtension(path).ToLowerCase() == "obj")
         {
             String error;

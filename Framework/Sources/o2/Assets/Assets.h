@@ -147,6 +147,32 @@ namespace o2
         // Returns the assets loaded and cached now
         const Vector<AssetRef<Asset>>& GetCachedAssets() const;
 
+        // Reads the built assets tree again (content delivered after the build may replace it) and returns the changed assets
+        Vector<UID> ReloadAssetsTree();
+
+        // Drops the assets from the cache: the next reference loads them from their files again
+        void ForgetCachedAssets(const Vector<UID>& ids);
+
+        // Returns true when the asset is loaded and cached
+        bool IsAssetCached(const UID& id) const;
+
+        // Refreshes cached assets' mInfo from tree by UID; called after tree reload
+        void RefreshCachedAssetsInfo(const Ref<AssetsTree>& tree);
+
+        // Returns true for an asset of a pack whose files are not here yet (Packs.json lists them, they are not mounted):
+        // it is not loaded and a reference to it stays empty, without an error, until the pack comes
+        bool IsAssetPending(const UID& id) const;
+
+        // Returns true for an asset of a pack whose files are not here yet
+        bool IsAssetPending(const String& path) const;
+
+        // Tells the assets that content was mounted or taken away (o2libs Packs): references to pending assets resolve
+        // on their next use
+        void OnContentChanged();
+
+        // Returns the number of the content changes: a pending reference tries again when it changes
+        int GetContentVersion() const;
+
 #if IS_EDITOR
         // Rebuilds assets
         void RebuildAssets(bool resetCache = false);
@@ -157,9 +183,6 @@ namespace o2
 
         // Returns true while a background rebuild runs
         bool IsRebuildingAssets() const;
-
-        // Refreshes cached assets' mInfo from tree by UID; called after tree reload
-        void RefreshCachedAssetsInfo(const Ref<AssetsTree>& tree);
 #endif
 
     protected:
@@ -176,9 +199,16 @@ namespace o2
 
         Ref<SpineManager> mSpineManager; // Spine manager
 
+        int                    mContentVersion = 0;         // Of OnContentChanged
+        mutable bool           mPackFilesRead = false;      // Packs.json read since the last content change
+        mutable Vector<String> mPackFiles;                  // The files of the packs, from the data folder, sorted
+
     protected:
         // Loads asset infos
         void LoadAssetsTree();
+
+        // Returns true when a file of a pack the asset at the path has is not here
+        bool IsPendingPath(const String& path) const;
 
         // Returns asset cache by path
         AssetRef<Asset> FindAssetCache(const String& path) const;
@@ -210,10 +240,6 @@ namespace o2
         // Renames asset to new path
         bool RenameAsset(const AssetInfo& info, const String& newName);
 
-#if IS_EDITOR
-        // Reloads asset infos and returns list of changed assets
-        Vector<UID> ReloadAssetsTree();
-#endif
 
         template<typename _asset_type>
         friend class AssetRef;

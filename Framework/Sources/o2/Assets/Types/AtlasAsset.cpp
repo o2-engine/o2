@@ -211,7 +211,8 @@ namespace o2
     {
         return maxSize == other.maxSize && compression == other.compression &&
                quality == other.quality && border == other.border &&
-               Math::Equals(imagesScale, other.imagesScale);
+               Math::Equals(imagesScale, other.imagesScale) && fileFormat == other.fileFormat &&
+               fileQuality == other.fileQuality && lossless == other.lossless;
     }
 }
 

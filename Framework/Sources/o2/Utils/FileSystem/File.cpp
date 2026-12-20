@@ -1,6 +1,8 @@
 #include "o2/stdafx.h"
 #include "File.h"
 
+#include "o2/Utils/FileSystem/FileSystem.h"
+
 #include "o2/Utils/Reflection/Reflection.h"
 
 #ifdef PLATFORM_ANDROID
@@ -39,9 +41,13 @@ namespace o2
     }
 
 
-    bool InFile::Open(const String& filename)
+    bool InFile::Open(const String& path)
     {
         Close();
+
+        String filename = path;
+        if (FileSystem::FindReadRedirect(path, filename) && filename.IsEmpty())
+            return false;
 
 #ifdef PLATFORM_ANDROID
         // APK assets live inside the zip — only AAssetManager can read them.

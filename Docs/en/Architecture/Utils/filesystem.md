@@ -37,5 +37,12 @@
 - **CanonicalizePath(path)** — simplifies a path, removing `.` and `..`.
 - **WriteFile(path, data)** — writes a string to a file.
 
+## Read redirects
+A file read by one path may live elsewhere: the o2libs `Packs` module mounts downloaded content this way, so asset paths never change.
+- **SetReadRedirects(owner, map)** (static) — sets the redirects of an owner: path as it is read → the real path; an empty target makes the file missing. Replaces what the owner had; owners are merged.
+- **ClearReadRedirects(owner)** (static) — removes the owner's redirects.
+- **FindReadRedirect(path, target)** / **GetReadPath(path)** (static) — the redirect of a path; `GetReadPath` returns the path itself when there is none.
+- `InFile` (so `ReadFile` and the asset loading), `IsFileExist` and `GetFileInfo` follow them; writing does not. Thread-safe; a game with no redirects pays one atomic load per open.
+
 ## Internal fields
 - **mLog** — log stream for file system operations.

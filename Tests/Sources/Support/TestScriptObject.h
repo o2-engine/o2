@@ -1,6 +1,7 @@
 #pragma once
 
 #include "o2/Utils/Basic/IObject.h"
+#include "o2/Utils/Serialization/DataValue.h"
 #include "o2/Utils/Types/String.h"
 #include "o2/Utils/Types/Ref.h"
 
@@ -45,6 +46,9 @@ namespace o2
         String GetDescription() const;
         // @SCRIPTABLE
         void AddToScore(float delta);
+
+        // @SCRIPTABLE
+        DataDocument GetInfo() const;
 
         // @SCRIPTABLE
         int SumValueWith(const Ref<TestScriptObject>& other) const;

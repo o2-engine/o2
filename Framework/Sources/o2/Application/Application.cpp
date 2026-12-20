@@ -1,5 +1,6 @@
 #include "o2/stdafx.h"
 #include "o2/Application/Application.h"
+#include "o2/Events/EventSystem.h"
 
 namespace o2
 {
@@ -57,6 +58,33 @@ namespace o2
     float Application::GetGraphicsScale() const
     {
         return mGraphicsScale;
+    }
+
+    void Application::SetActive(bool active)
+    {
+        if (mIsActive == active)
+            return;
+
+        mIsActive = active;
+        if (active)
+        {
+            OnActivated();
+            onActivated.Invoke();
+            if (EventSystem::IsSingletonInitialzed())
+                o2Events.OnApplicationActivated();
+        }
+        else
+        {
+            OnDeactivated();
+            onDeactivated.Invoke();
+            if (EventSystem::IsSingletonInitialzed())
+                o2Events.OnApplicationDeactivated();
+        }
+    }
+
+    bool Application::IsActive() const
+    {
+        return mIsActive;
     }
 
     void Application::SetWindowSize(const Vec2I& size)

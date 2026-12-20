@@ -449,7 +449,7 @@ namespace o2
     // silently failed on ambiguity and left script-constructed objects stored unowned
 
     template<typename _type>
-    void ScriptValue::SetContainingObject(_type* object)
+    void ScriptValue::SetContainingObject(_type* object, bool hold)
     {
         if (!object)
         {
@@ -459,7 +459,16 @@ namespace o2
 
         if constexpr (HasRefCounterMethod<_type>::value)
         {
-            auto dataContainer = CreateContainer<DataContainer<Ref<_type>>>(Ref<_type>(object));
+            IDataContainer* dataContainer = nullptr;
+            if constexpr (std::is_base_of<IObject, _type>::value)
+            {
+                if (!hold)
+                    dataContainer = (IDataContainer*)CreateContainer<PointerDataContainer<_type>>(object);
+            }
+
+            if (!dataContainer)
+                dataContainer = (IDataContainer*)CreateContainer<DataContainer<Ref<_type>>>(Ref<_type>(object));
+
             QuickJs::SetNativePointer(mValue, (IDataContainer*)dataContainer, &FreeDataContainer);
         }
         else if constexpr (std::is_base_of<IObject, _type>::value)

@@ -26,8 +26,81 @@ namespace fs = std::experimental::filesystem;
 namespace fs = std::filesystem;
 #endif
 
+#include <atomic>
+#include <mutex>
+#include <shared_mutex>
+
 namespace o2
 {
+    namespace
+    {
+        struct ReadRedirects
+        {
+            std::shared_mutex                  mutex;
+            std::atomic<bool>                  any { false };
+            Map<String, Map<String, String>>   byOwner;
+            Map<String, String>                all;
+        };
+
+        // Never destroyed: a singleton going away at exit may still clear its redirects
+        ReadRedirects& Redirects()
+        {
+            static ReadRedirects* redirects = new ReadRedirects();
+            return *redirects;
+        }
+
+        void MergeRedirects(ReadRedirects& r)
+        {
+            r.all.Clear();
+            for (auto& [owner, list] : r.byOwner)
+            {
+                for (auto& [path, target] : list)
+                    r.all[path] = target;
+            }
+            r.any = !r.all.IsEmpty();
+        }
+    }
+
+    void FileSystem::SetReadRedirects(const String& owner, const Map<String, String>& redirects)
+    {
+        auto& r = Redirects();
+        std::unique_lock lock(r.mutex);
+        if (redirects.IsEmpty())
+            r.byOwner.Remove(owner);
+        else
+            r.byOwner[owner] = redirects;
+        MergeRedirects(r);
+    }
+
+    void FileSystem::ClearReadRedirects(const String& owner)
+    {
+        auto& r = Redirects();
+        std::unique_lock lock(r.mutex);
+        r.byOwner.Remove(owner);
+        MergeRedirects(r);
+    }
+
+    bool FileSystem::FindReadRedirect(const String& path, String& target)
+    {
+        auto& r = Redirects();
+        if (!r.any.load(std::memory_order_relaxed))
+            return false;
+
+        std::shared_lock lock(r.mutex);
+        auto fnd = r.all.find(path);
+        if (fnd == r.all.end())
+            return false;
+
+        target = fnd->second;
+        return true;
+    }
+
+    String FileSystem::GetReadPath(const String& path)
+    {
+        String target;
+        return FindReadRedirect(path, target) ? target : path;
+    }
+
 
     FileSystem::FileSystem(RefCounter* refCounter):
         Singleton<FileSystem>(refCounter)
@@ -162,6 +235,18 @@ namespace o2
         res.path = "invalid_file";
         res.size = 0;
 
+        String redirect;
+        if (FindReadRedirect(path, redirect))
+        {
+            if (redirect.IsEmpty())
+                return res;
+
+            res = GetFileInfo(redirect);
+            if (res.path != "invalid_file")
+                res.path = path;
+            return res;
+        }
+
         fs::path fullPath(path.Data());
 
         if (!fs::exists(fullPath))
@@ -271,6 +356,10 @@ namespace o2
 
     bool FileSystem::IsFileExist(const String& path) const
     {
+        String redirect;
+        if (FindReadRedirect(path, redirect))
+            return !redirect.IsEmpty() && fs::exists(redirect.Data());
+
 #ifdef PLATFORM_ANDROID
         // Relative paths live in APK assets; only AAssetManager can see them.
         if (!path.IsEmpty() && path[0] != '/')

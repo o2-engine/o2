@@ -8,9 +8,48 @@
 #include "o2/Utils/Debug/Log/LogStream.h"
 #include "o2/Utils/FileSystem/FileSystem.h"
 #include "o2AssetBuilder/ImageCompressor.h"
+#include "o2AssetBuilder/WebPEncoder.h"
+
+#include <filesystem>
 
 namespace o2
 {
+    namespace
+    {
+        // Names of the page files of the built atlas, whatever their format: <atlas><index>.<png|dds|astc>
+        Vector<String> GetPageFileNames(const String& builtAtlasPath)
+        {
+            Vector<String> res;
+            String folder = o2FileSystem.ExtractPathStr(builtAtlasPath);
+            String atlasName = o2FileSystem.GetPathWithoutDirectories(builtAtlasPath);
+
+            std::error_code error;
+            for (auto& entry : std::filesystem::directory_iterator(folder.IsEmpty() ? "." : folder.Data(), error))
+            {
+                String name = entry.path().filename().string();
+                if (!name.StartsWith(atlasName))
+                    continue;
+
+                String rest = name.SubStr(atlasName.Length());
+                int dot = rest.Find(".");
+                String extension = dot > 0 ? rest.SubStr(dot + 1) : String();
+                bool digits = dot > 0;
+                for (int i = 0; i < dot; i++)
+                    digits = digits && rest[i] >= '0' && rest[i] <= '9';
+
+                if (digits && (extension == "png" || extension == "dds" || extension == "astc"))
+                    res.Add(name);
+            }
+
+            return res;
+        }
+    }
+
+    int AtlasAssetConverter::GetVersion() const
+    {
+        return 1;
+    }
+
     Vector<const Type*> AtlasAssetConverter::GetProcessingAssetsTypes() const
     {
         Vector<const Type*> res;
@@ -31,12 +70,9 @@ namespace o2
     {
         String buildedAssetPath = mAssetsBuilder->GetBuiltAssetsPath() + node.path;
 
-        DataDocument atlasData;
-        atlasData.LoadFromFile(buildedAssetPath);
-        int pagesCount = atlasData["mPages"].GetMembersCount();
-
-        for (int i = 0; i < pagesCount; i++)
-            o2FileSystem.FileDelete(buildedAssetPath + (String)i + ".png");
+        String folder = o2FileSystem.ExtractPathStr(buildedAssetPath) + "/";
+        for (auto& page : GetPageFileNames(buildedAssetPath))
+            o2FileSystem.FileDelete(folder + page);
 
         o2FileSystem.FileDelete(buildedAssetPath);
     }
@@ -46,12 +82,10 @@ namespace o2
         String fullPathFrom = mAssetsBuilder->GetBuiltAssetsPath() + nodeFrom.path;
         String fullPathTo = mAssetsBuilder->GetBuiltAssetsPath() + nodeTo.path;
 
-        DataDocument atlasData;
-        atlasData.LoadFromFile(fullPathFrom);
-        int pagesCount = atlasData["mPages"].GetMembersCount();
-
-        for (int i = 0; i < pagesCount; i++)
-            o2FileSystem.FileMove(fullPathFrom + (String)i + ".png", fullPathTo + (String)i + ".png");
+        String folderFrom = o2FileSystem.ExtractPathStr(fullPathFrom) + "/";
+        String nameFrom = o2FileSystem.GetPathWithoutDirectories(fullPathFrom);
+        for (auto& page : GetPageFileNames(fullPathFrom))
+            o2FileSystem.FileMove(folderFrom + page, fullPathTo + page.SubStr(nameFrom.Length()));
 
         o2FileSystem.FileMove(fullPathFrom, fullPathTo);
     }
@@ -244,10 +278,21 @@ namespace o2
             SaveImageAsset(imgDef);
         }
 
+        // Pages of another format or count must not stay next to the new ones
+        String pagesFolder = o2FileSystem.ExtractPathStr(mAssetsBuilder->GetBuiltAssetsPath() + atlasInfo->path) + "/";
+        for (auto& page : GetPageFileNames(mAssetsBuilder->GetBuiltAssetsPath() + atlasInfo->path))
+            o2FileSystem.FileDelete(pagesFolder + page);
+
         // Save pages bitmaps
         for (int i = 0; i < pagesCount; i++)
         {
             String builtPath = mAssetsBuilder->GetBuiltAssetsPath() + atlasInfo->path + (String)i;
+            if (meta.compression == TextureCompression::None && meta.fileFormat == Bitmap::ImageType::WebP &&
+                SaveWebPImage(*resAtlasBitmaps[i], builtPath + ".png", meta.fileQuality, meta.lossless))
+            {
+                continue;
+            }
+
             resAtlasBitmaps[i]->Save(builtPath + ".png", Bitmap::ImageType::Png);
 
             ImageCompressor::CompressImage(builtPath + ".png", builtPath, meta.compression, meta.quality);
