@@ -347,15 +347,18 @@ TEST_F(AssetsBuilderFixture, SoundMetaSavedBeforeSettingsIsReadAsTheSoundMeta)
 TEST_F(AssetsBuilderFixture, SoundEncodedByTheConfiguredCommand)
 {
     auto config = ImageCompressor::mConfig;
+    bool windows = ::GetEnginePlatform() == Platform::Windows;
     ImageCompressor::mConfig.soundCommands[::GetEnginePlatform()][SoundAsset::Encoding::Mp3] =
-        "printf '{bitrate}' > \"{output}\"";
+        windows ? ">\"{output}\" echo {bitrate}" : "printf '{bitrate}' > \"{output}\"";
 
     WriteTone("music.flac", 2, R"({ "Type": "o2::SoundAsset::Meta", "Value": { "mId": "d0000000000000000000000000000020",
         "common": { "encoding": "Mp3", "bitrate": 96 } } })");
     Bake();
-    EXPECT_EQ(Built("music.flac"), "96");
+    std::string bitrate = Built("music.flac");
+    bitrate.erase(bitrate.find_last_not_of(" \r\n") + 1);
+    EXPECT_EQ(bitrate, "96");
 
-    ImageCompressor::mConfig.soundCommands[::GetEnginePlatform()][SoundAsset::Encoding::Mp3] = "false";
+    ImageCompressor::mConfig.soundCommands[::GetEnginePlatform()][SoundAsset::Encoding::Mp3] = windows ? "exit 1" : "false";
     WriteTone("other.flac", 2, R"({ "Type": "o2::SoundAsset::Meta", "Value": { "mId": "d0000000000000000000000000000021",
         "common": { "encoding": "Mp3" } } })");
     Bake();

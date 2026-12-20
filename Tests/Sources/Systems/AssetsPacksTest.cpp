@@ -107,7 +107,7 @@ namespace
                 if (auto node = packs->FindMember(pack.Data()))
                 {
                     for (auto& file : (*node)["files"])
-                        res.Add((String)file);
+                        res.Add(String(file.GetString()));
                 }
             }
             return res;
@@ -301,11 +301,11 @@ TEST_F(AssetsPacksSplitFixture, PackSettingsGoToTheIndex)
     auto index = PacksIndex();
     auto props = Pack(index, "props");
     ASSERT_TRUE(props);
-    EXPECT_EQ((String)(*props)["title"], "Props of the forest");
+    EXPECT_EQ(String((*props)["title"].GetString()), "Props of the forest");
     ASSERT_TRUE(props->FindMember("deps"));
     EXPECT_EQ((*props)["deps"].GetElementsCount(), 1);
-    EXPECT_EQ((String)(*props)["deps"][0], "base");
-    EXPECT_EQ((String)(*props)["delivery"], "background");
+    EXPECT_EQ(String((*props)["deps"][0].GetString()), "base");
+    EXPECT_EQ(String((*props)["delivery"].GetString()), "background");
     EXPECT_EQ(PackFiles("props"), Vector<String>({ "Data/Props/a.bin" }));
 
     auto base = Pack(index, "base");
@@ -365,21 +365,21 @@ TEST_F(AssetsPacksSplitFixture, SplitCutsTheArrayIntoPacksWithTheAssetsItsItemsN
     ASSERT_EQ(levels.GetElementsCount(), 23);
     EXPECT_EQ((int)levels[2]["n"], 3);
     EXPECT_FALSE(levels[3].FindMember("n"));
-    EXPECT_EQ((String)levels[3]["name"], "L4");
-    EXPECT_EQ((String)levels[3]["card"], "c4");
-    EXPECT_EQ((String)levels[3]["pack"], "levels_01");
-    EXPECT_EQ((String)levels[22]["pack"], "levels_02");
+    EXPECT_EQ(String(levels[3]["name"].GetString()), "L4");
+    EXPECT_EQ(String(levels[3]["card"].GetString()), "c4");
+    EXPECT_EQ(String(levels[3]["pack"].GetString()), "levels_01");
+    EXPECT_EQ(String(levels[22]["pack"].GetString()), "levels_02");
 
     auto& parts = main["packParts"]["levels"];
     EXPECT_EQ((int)parts["keep"], 3);
     EXPECT_EQ((int)parts["size"], 10);
     ASSERT_EQ(parts["parts"].GetElementsCount(), 2);
-    EXPECT_EQ((String)parts["parts"][1]["pack"], "levels_02");
+    EXPECT_EQ(String(parts["parts"][1]["pack"].GetString()), "levels_02");
     EXPECT_EQ((int)parts["parts"][1]["from"], 14);
     EXPECT_EQ((int)parts["parts"][1]["count"], 10);
 
     auto part = Built("Config/Levels.json.parts/levels_02.json");
-    EXPECT_EQ((String)part["pack"], "levels_02");
+    EXPECT_EQ(String(part["pack"].GetString()), "levels_02");
     EXPECT_EQ((int)part["from"], 14);
     ASSERT_EQ(part["items"].GetElementsCount(), 10);
     EXPECT_EQ((int)part["items"][0]["n"], 14);
@@ -394,15 +394,15 @@ TEST_F(AssetsPacksSplitFixture, SplitCutsTheArrayIntoPacksWithTheAssetsItsItemsN
     auto index = PacksIndex();
     auto first = Pack(index, "levels_01");
     ASSERT_TRUE(first);
-    EXPECT_EQ((String)(*first)["title"], "Levels 4-13");
-    EXPECT_EQ((String)(*first)["split"], "Config/Levels.json");
+    EXPECT_EQ(String((*first)["title"].GetString()), "Levels 4-13");
+    EXPECT_EQ(String((*first)["split"].GetString()), "Config/Levels.json");
     ASSERT_EQ((*first)["deps"].GetElementsCount(), 2);
-    EXPECT_EQ((String)(*first)["deps"][0], "props_a");
-    EXPECT_EQ((String)(*first)["deps"][1], "props_c");
+    EXPECT_EQ(String((*first)["deps"][0].GetString()), "props_a");
+    EXPECT_EQ(String((*first)["deps"][1].GetString()), "props_c");
     auto second = Pack(index, "levels_02");
     ASSERT_TRUE(second);
     ASSERT_EQ((*second)["deps"].GetElementsCount(), 2);
-    EXPECT_EQ((String)(*second)["deps"][1], "props_b");
+    EXPECT_EQ(String((*second)["deps"][1].GetString()), "props_b");
 
     auto tree = BuiltTree();
     auto layout = AssetsPacksLayout::Make(*tree, PacksConfig::LoadFrom((mRoot/"ProjectSettings.json").generic_string()),
@@ -480,7 +480,7 @@ TEST_F(AssetsPacksSplitFixture, DataFilesAreBuiltWithoutSpaces)
     EXPECT_EQ(built.Find("  "), -1) << built;
     DataDocument doc;
     ASSERT_TRUE(doc.LoadFromData(built));
-    EXPECT_EQ((String)doc["name"], "Деревня");
+    EXPECT_EQ(String(doc["name"].GetString()), "Деревня");
     EXPECT_EQ(doc["list"].GetElementsCount(), 3);
     EXPECT_EQ(o2FileSystem.ReadFile((mRoot/"Built/Data/Data/raw.bin").generic_string()), "{\n  \"keep\": \"as it is\"\n}\n");
 }
@@ -521,7 +521,7 @@ TEST(AssetsPacks, ReferenceToAnAssetOfAPackNotHereStaysEmptyUntilItComes)
 
     DataDocument saved;
     saved.Set(ref);
-    EXPECT_EQ((String)saved["id"], id.ToString());
+    EXPECT_EQ(String(saved["id"].GetString()), id.ToString());
 
     AssetRef<Asset> loaded;
     saved.Get(loaded);

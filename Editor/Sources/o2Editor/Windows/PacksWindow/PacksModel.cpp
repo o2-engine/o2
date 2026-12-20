@@ -172,11 +172,11 @@ namespace Editor
             {
                 for (auto it = packs->BeginMember(); it != packs->EndMember(); ++it)
                 {
-                    String name = (String)it->name;
+                    String name = it->name.GetString();
                     if (auto files = it->value.FindMember("files"))
                     {
                         for (auto& file : *files)
-                            packByFile[(String)file] = name;
+                            packByFile[String(file.GetString())] = name;
                     }
                 }
             }
