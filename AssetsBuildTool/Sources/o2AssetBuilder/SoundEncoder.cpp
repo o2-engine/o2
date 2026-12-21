@@ -2,12 +2,14 @@
 #include "SoundEncoder.h"
 
 #include "miniaudio.h"
+#include "vorbis/vorbisenc.h"
 
 #include "o2/Utils/FileSystem/File.h"
 #include "o2/Utils/FileSystem/FileSystem.h"
 #include "o2AssetBuilder/ImageCompressor.h"
 
 #include <cstdlib>
+#include <vector>
 
 namespace o2
 {
@@ -158,6 +160,112 @@ namespace o2
         return true;
     }
 
+    bool SaveOggVorbis(const Vector<Int16>& samples, int channels, int sampleRate, float quality, const String& fileName)
+    {
+        if (channels < 1 || channels > 8 || sampleRate <= 0)
+            return false;
+
+        vorbis_info info;
+        vorbis_info_init(&info);
+        if (vorbis_encode_init_vbr(&info, channels, sampleRate, Math::Clamp(quality, -1.0f, 10.0f)/10.0f) != 0)
+        {
+            vorbis_info_clear(&info);
+            return false;
+        }
+
+        vorbis_comment comment;
+        vorbis_comment_init(&comment);
+        vorbis_dsp_state dsp;
+        vorbis_analysis_init(&dsp, &info);
+        vorbis_block block;
+        vorbis_block_init(&dsp, &block);
+        ogg_stream_state stream;
+        ogg_stream_init(&stream, 1);
+
+        std::vector<UInt8> file;
+        ogg_page page;
+        auto putPage = [&]() {
+            file.insert(file.end(), page.header, page.header + page.header_len);
+            file.insert(file.end(), page.body, page.body + page.body_len);
+        };
+
+        ogg_packet header, headerComment, headerCode;
+        vorbis_analysis_headerout(&dsp, &comment, &header, &headerComment, &headerCode);
+        ogg_stream_packetin(&stream, &header);
+        ogg_stream_packetin(&stream, &headerComment);
+        ogg_stream_packetin(&stream, &headerCode);
+        while (ogg_stream_flush(&stream, &page) != 0)
+            putPage();
+
+        auto drain = [&]() {
+            ogg_packet packet;
+            while (vorbis_analysis_blockout(&dsp, &block) == 1)
+            {
+                vorbis_analysis(&block, nullptr);
+                vorbis_bitrate_addblock(&block);
+                while (vorbis_bitrate_flushpacket(&dsp, &packet))
+                {
+                    ogg_stream_packetin(&stream, &packet);
+                    while (ogg_stream_pageout(&stream, &page) != 0)
+                        putPage();
+                }
+            }
+        };
+
+        const int framesPerWrite = 4096;
+        int frames = samples.Count()/channels;
+        for (int first = 0; first < frames; first += framesPerWrite)
+        {
+            int count = Math::Min(framesPerWrite, frames - first);
+            float** buffer = vorbis_analysis_buffer(&dsp, count);
+            for (int i = 0; i < count; i++)
+                for (int c = 0; c < channels; c++)
+                    buffer[c][i] = samples[(first + i)*channels + c]/32768.0f;
+
+            vorbis_analysis_wrote(&dsp, count);
+            drain();
+        }
+
+        vorbis_analysis_wrote(&dsp, 0);
+        drain();
+        while (ogg_stream_flush(&stream, &page) != 0)
+            putPage();
+
+        ogg_stream_clear(&stream);
+        vorbis_block_clear(&block);
+        vorbis_dsp_clear(&dsp);
+        vorbis_comment_clear(&comment);
+        vorbis_info_clear(&info);
+
+        o2FileSystem.FolderCreate(o2FileSystem.ExtractPathStr(fileName));
+        OutFile out(fileName);
+        if (!out.IsOpened())
+            return false;
+
+        out.WriteData(file.data(), (UInt)file.size());
+        return true;
+    }
+
+    Vector<Int16> MixToMono(const Vector<Int16>& samples, int channels)
+    {
+        if (channels <= 1)
+            return samples;
+
+        Vector<Int16> mono;
+        int frames = samples.Count()/channels;
+        mono.Reserve(frames);
+        for (int i = 0; i < frames; i++)
+        {
+            int sum = 0;
+            for (int c = 0; c < channels; c++)
+                sum += samples[i*channels + c];
+
+            mono.Add((Int16)(sum/channels));
+        }
+
+        return mono;
+    }
+
     bool DecodeSound(const String& fileName, Vector<Int16>& samples, int& channels, int& sampleRate)
     {
         InFile file(fileName);
@@ -194,9 +302,29 @@ namespace o2
         return channels > 0 && !samples.IsEmpty();
     }
 
-    bool EncodeSound(const String& source, const String& target, const SoundAsset::PlatformMeta& meta, String& error)
+    namespace
     {
-        if (meta.encoding == SoundAsset::Encoding::Adpcm)
+        bool ChannelsOf(const String& fileName, int& channels)
+        {
+            InFile file(fileName);
+            if (!file.IsOpened())
+                return false;
+
+            Vector<UInt8> bytes;
+            bytes.Resize((int)file.GetDataSize());
+            file.ReadData(bytes.Data(), (UInt)bytes.Count());
+
+            ma_decoder decoder;
+            ma_decoder_config config = ma_decoder_config_init(ma_format_s16, 0, 0);
+            if (ma_decoder_init_memory(bytes.Data(), bytes.Count(), &config, &decoder) != MA_SUCCESS)
+                return false;
+
+            channels = (int)decoder.outputChannels;
+            ma_decoder_uninit(&decoder);
+            return channels > 0;
+        }
+
+        bool EncodeBuiltIn(const String& source, const String& target, const SoundAsset::PlatformMeta& meta, String& error)
         {
             Vector<Int16> samples;
             int channels = 0, sampleRate = 0;
@@ -204,6 +332,23 @@ namespace o2
             {
                 error = "can't decode the source";
                 return false;
+            }
+
+            if (meta.mono && channels > 1)
+            {
+                samples = MixToMono(samples, channels);
+                channels = 1;
+            }
+
+            if (meta.encoding == SoundAsset::Encoding::Vorbis)
+            {
+                if (!SaveOggVorbis(samples, channels, sampleRate, meta.quality, target))
+                {
+                    error = "can't encode Vorbis into " + target;
+                    return false;
+                }
+
+                return true;
             }
 
             if (channels > 2)
@@ -220,6 +365,12 @@ namespace o2
 
             return true;
         }
+    }
+
+    bool EncodeSound(const String& source, const String& target, const SoundAsset::PlatformMeta& meta, String& error)
+    {
+        if (meta.encoding == SoundAsset::Encoding::Adpcm || meta.encoding == SoundAsset::Encoding::Vorbis)
+            return EncodeBuiltIn(source, target, meta, error);
 
         if (meta.encoding == SoundAsset::Encoding::Mp3)
         {
@@ -234,11 +385,19 @@ namespace o2
                 return false;
             }
 
+            int channels = 0;
+            if (command.Contains("{channels}") && !ChannelsOf(source, channels))
+            {
+                error = "can't decode the source";
+                return false;
+            }
+
             o2FileSystem.FileDelete(target);
             o2FileSystem.FolderCreate(o2FileSystem.ExtractPathStr(target));
             command.ReplaceAll("{input}", source);
             command.ReplaceAll("{output}", target);
             command.ReplaceAll("{bitrate}", (String)Math::Clamp(meta.bitrate, 32, 320));
+            command.ReplaceAll("{channels}", (String)(meta.mono ? 1 : channels));
             if (::GetEnginePlatform() == Platform::Windows)
                 command = "\"" + command + "\"";
 

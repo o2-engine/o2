@@ -11,7 +11,14 @@ namespace o2
     // Decodes the sound file into interleaved 16-bit samples
     bool DecodeSound(const String& fileName, Vector<Int16>& samples, int& channels, int& sampleRate);
 
-    // Writes the sound in the encoding: ADPCM by the built-in encoder, MP3 by the command of the compression tools
-    // config. False when it can't, the caller copies the source then
+    // Encodes interleaved 16-bit samples into an Ogg Vorbis file of the quality (-1..10, as oggenc's -q); the same
+    // samples make the same bytes
+    bool SaveOggVorbis(const Vector<Int16>& samples, int channels, int sampleRate, float quality, const String& fileName);
+
+    // Mixes interleaved samples of the channels down to one
+    Vector<Int16> MixToMono(const Vector<Int16>& samples, int channels);
+
+    // Writes the sound in the encoding: ADPCM and Vorbis by the built-in encoders, MP3 by the command of the compression
+    // tools config ({input}, {output}, {bitrate}, {channels}). False when it can't, the caller copies the source then
     bool EncodeSound(const String& source, const String& target, const SoundAsset::PlatformMeta& meta, String& error);
 }

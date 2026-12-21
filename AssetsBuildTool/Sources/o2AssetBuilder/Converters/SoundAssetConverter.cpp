@@ -16,6 +16,11 @@ namespace o2
         return res;
     }
 
+    int SoundAssetConverter::GetVersion() const
+    {
+        return 1;
+    }
+
     void SoundAssetConverter::ConvertAsset(const AssetInfo& node)
     {
         String sourceAssetPath = mAssetsBuilder->GetSourceAssetsPath() + node.path;
@@ -27,9 +32,12 @@ namespace o2
         {
             String error;
             if (EncodeSound(sourceAssetPath, builtAssetPath, platformMeta, error))
-                return;
-
-            mAssetsBuilder->mLog->Warning("Can't encode sound " + node.path + ", the source is copied: " + error);
+            {
+                if (o2FileSystem.GetFileInfo(builtAssetPath).size < o2FileSystem.GetFileInfo(sourceAssetPath).size)
+                    return;
+            }
+            else
+                mAssetsBuilder->mLog->Warning("Can't encode sound " + node.path + ", the source is copied: " + error);
         }
 
         o2FileSystem.FileCopy(sourceAssetPath, builtAssetPath);

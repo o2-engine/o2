@@ -114,3 +114,11 @@
 	url = https://github.com/EsotericSoftware/spine-runtimes.git
 	shallow = true
 	branch = 4.2
+[submodule "AssetsBuildTool/3rdPartyLibs/ogg"]
+	path = AssetsBuildTool/3rdPartyLibs/ogg
+	url = https://github.com/xiph/ogg.git
+	shallow = true
+[submodule "AssetsBuildTool/3rdPartyLibs/vorbis"]
+	path = AssetsBuildTool/3rdPartyLibs/vorbis
+	url = https://github.com/xiph/vorbis.git
+	shallow = true

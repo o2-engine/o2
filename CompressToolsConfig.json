@@ -25,7 +25,7 @@
             "Value": [
                 {
                     "Key": "Mp3",
-                    "Value": "PATH=\"$PATH:/opt/homebrew/bin:/usr/local/bin\" ffmpeg -nostdin -y -loglevel error -i \"{input}\" -vn -map_metadata -1 -codec:a libmp3lame -b:a {bitrate}k -f mp3 \"{output}\""
+                    "Value": "PATH=\"$PATH:/opt/homebrew/bin:/usr/local/bin\" ffmpeg -nostdin -y -loglevel error -i \"{input}\" -vn -map_metadata -1 -ac {channels} -codec:a libmp3lame -b:a {bitrate}k -f mp3 \"{output}\""
                 }
             ]
         },
@@ -34,7 +34,7 @@
             "Value": [
                 {
                     "Key": "Mp3",
-                    "Value": "ffmpeg -nostdin -y -loglevel error -i \"{input}\" -vn -map_metadata -1 -codec:a libmp3lame -b:a {bitrate}k -f mp3 \"{output}\""
+                    "Value": "ffmpeg -nostdin -y -loglevel error -i \"{input}\" -vn -map_metadata -1 -ac {channels} -codec:a libmp3lame -b:a {bitrate}k -f mp3 \"{output}\""
                 }
             ]
         },
@@ -43,7 +43,7 @@
             "Value": [
                 {
                     "Key": "Mp3",
-                    "Value": "ffmpeg -nostdin -y -loglevel error -i \"{input}\" -vn -map_metadata -1 -codec:a libmp3lame -b:a {bitrate}k -f mp3 \"{output}\""
+                    "Value": "ffmpeg -nostdin -y -loglevel error -i \"{input}\" -vn -map_metadata -1 -ac {channels} -codec:a libmp3lame -b:a {bitrate}k -f mp3 \"{output}\""
                 }
             ]
         }

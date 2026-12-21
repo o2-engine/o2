@@ -4,14 +4,17 @@
 
 namespace o2
 {
-    // ---------------------------------------------------------------
-    // Sound asset converter. Stores the sound in its platform encoding
-    // ---------------------------------------------------------------
+    // ---------------------------------------------------------------------------------------
+    // Sound asset converter. Stores the sound in its platform encoding, or the source when it is smaller
+    // ---------------------------------------------------------------------------------------
     class SoundAssetConverter: public IAssetConverter
     {
     public:
         // Returns vector of processing assets types
         Vector<const Type*> GetProcessingAssetsTypes() const override;
+
+        // Returns the version of the built files: 1 - Vorbis, mono, the source kept when it is smaller
+        int GetVersion() const override;
 
         // Converts sound
         void ConvertAsset(const AssetInfo& node) override;

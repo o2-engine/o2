@@ -1,6 +1,7 @@
 #include "o2/stdafx.h"
 #include "AssetsPacks.h"
 
+#include "o2/Assets/AssetsContent.h"
 #include "o2/Assets/Meta.h"
 #include "o2/Utils/FileSystem/FileSystem.h"
 #include "o2/Utils/Serialization/DataValue.h"
@@ -137,18 +138,7 @@ namespace o2
 
     bool AssetsPacks::IsValidPackName(const String& name)
     {
-        if (name.IsEmpty() || name.Length() > 64 || name == buildPack)
-            return false;
-
-        for (int i = 0; i < name.Length(); i++)
-        {
-            char c = name[i];
-            bool letter = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
-            if (!letter && (i == 0 || (c != '_' && c != '-')))
-                return false;
-        }
-
-        return true;
+        return AssetsContent::IsValidPackName(name);
     }
 
     String AssetsPacks::GetEffectivePack(const AssetsTree& tree, const String& path)

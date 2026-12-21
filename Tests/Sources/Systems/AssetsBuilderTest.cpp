@@ -368,6 +368,70 @@ TEST_F(AssetsBuilderFixture, SoundEncodedByTheConfiguredCommand)
     ImageCompressor::mConfig = config;
 }
 
+TEST_F(AssetsBuilderFixture, SoundStoredAsVorbisStereoOrMono)
+{
+    for (bool mono : { false, true })
+    {
+        std::string path = mono ? "music_mono.wav" : "music.wav";
+        auto source = WriteTone(path, 2, R"({ "Type": "o2::SoundAsset::Meta", "Value": { "mId": "d000000000000000000000000000003)" +
+            std::string(mono ? "1" : "0") + R"(", "common": { "encoding": "Vorbis", "quality": 0, "mono": )" + (mono ? "true" : "false") + " } } }");
+        Bake();
+
+        std::string built = Built(path);
+        ASSERT_EQ(built.substr(0, 4), "OggS") << path;
+        EXPECT_LT(built.size()*4, source.size()*2) << path;
+
+        Vector<Int16> decoded;
+        int channels = 0, rate = 0;
+        ASSERT_TRUE(DecodeSound((mRoot/"Built"/path).generic_string(), decoded, channels, rate)) << path;
+        EXPECT_EQ(channels, mono ? 1 : 2);
+        EXPECT_EQ(rate, 22050);
+        int frames = (int)source.size()/2;
+        ASSERT_EQ(decoded.Count(), frames*channels) << path;
+
+        double signal = 0, noise = 0;
+        for (int i = 0; i < frames; i++)
+        {
+            double want = mono ? (source[i*2] + source[i*2 + 1])*0.5 : source[i*2];
+            double got = decoded[i*channels];
+            signal += want*want;
+            noise += (want - got)*(want - got);
+        }
+        EXPECT_GT(10.0*std::log10(signal/std::max(noise, 1.0)), 15.0) << path;
+    }
+
+    std::string first = Built("music.wav");
+    fs::remove(mRoot/"Built.json");
+    Bake();
+    EXPECT_EQ(Built("music.wav"), first) << "the same sound encodes to the same bytes";
+}
+
+TEST_F(AssetsBuilderFixture, SoundCommandGetsTheChannelsAndTheSmallerFileIsKept)
+{
+    auto config = ImageCompressor::mConfig;
+    bool windows = ::GetEnginePlatform() == Platform::Windows;
+    auto& command = ImageCompressor::mConfig.soundCommands[::GetEnginePlatform()][SoundAsset::Encoding::Mp3];
+
+    command = windows ? ">\"{output}\" echo {channels}" : "printf '{channels}' > \"{output}\"";
+    WriteTone("stereo.wav", 2, R"({ "Type": "o2::SoundAsset::Meta", "Value": { "mId": "d0000000000000000000000000000040",
+        "common": { "encoding": "Mp3" } } })");
+    WriteTone("down.wav", 2, R"({ "Type": "o2::SoundAsset::Meta", "Value": { "mId": "d0000000000000000000000000000041",
+        "common": { "encoding": "Mp3", "mono": true } } })");
+    Bake();
+    auto said = [&](const std::string& path) { std::string s = Built(path); s.erase(s.find_last_not_of(" \r\n") + 1); return s; };
+    EXPECT_EQ(said("stereo.wav"), "2");
+    EXPECT_EQ(said("down.wav"), "1");
+
+    command = windows ? ">\"{output}\" (for /l %i in (1,1,2000) do @echo 0123456789)" : "cat \"{input}\" \"{input}\" > \"{output}\"";
+    WriteTone("bigger.wav", 1, R"({ "Type": "o2::SoundAsset::Meta", "Value": { "mId": "d0000000000000000000000000000042",
+        "common": { "encoding": "Mp3" } } })");
+    Bake();
+    std::ifstream source(mRoot/"Assets/bigger.wav", std::ios::binary);
+    EXPECT_EQ(Built("bigger.wav"), std::string(std::istreambuf_iterator<char>(source), {}));
+
+    ImageCompressor::mConfig = config;
+}
+
 TEST_F(AssetsBuilderFixture, ObjMeshStoredAsBinary)
 {
     Mesh3DData box = Mesh3DPrimitives::BuildBox(Vec3F(1.0f, 2.0f, 3.0f));

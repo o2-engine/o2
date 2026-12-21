@@ -14,7 +14,7 @@ namespace o2
         class Meta;
 
         // Encoding of the built file
-        enum class Encoding { Auto, Adpcm, Mp3 };
+        enum class Encoding { Auto, Adpcm, Mp3, Vorbis };
 
     public:
         PROPERTIES(SoundAsset);
@@ -76,6 +76,8 @@ namespace o2
         {
             Encoding encoding = Encoding::Auto; // Built file encoding, Auto keeps the source file @SERIALIZABLE
             int      bitrate = 128;             // MP3 bitrate, kbit/s @SERIALIZABLE
+            float    quality = 3.0f;            // Vorbis quality, -1..10 as oggenc's -q @SERIALIZABLE
+            bool     mono = false;              // Mixes the channels down to one @SERIALIZABLE
 
             bool operator==(const PlatformMeta& other) const;
 
@@ -184,6 +186,8 @@ CLASS_FIELDS_META(o2::SoundAsset::PlatformMeta)
 {
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(Encoding::Auto).NAME(encoding);
     FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(128).NAME(bitrate);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(3.0f).NAME(quality);
+    FIELD().PUBLIC().SERIALIZABLE_ATTRIBUTE().DEFAULT_VALUE(false).NAME(mono);
 }
 END_META;
 CLASS_METHODS_META(o2::SoundAsset::PlatformMeta)

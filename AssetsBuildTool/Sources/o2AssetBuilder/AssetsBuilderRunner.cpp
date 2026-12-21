@@ -1,7 +1,10 @@
 #include "o2/O2.h"
 
 #include "o2AssetBuilder/AssetsBuilder.h"
+#include "o2AssetBuilder/ContentTool.h"
 #include "o2/Utils/System/CommandLineOptions.h"
+
+#include <iostream>
 
 using namespace o2;
 
@@ -11,6 +14,11 @@ extern void InitializeTypesAssetsBuildTool();
 int main(int argc, char* argv[])
 {
     INITIALIZE_O2;
+
+    Map<String, String> options = CommandLineOptions::Parse(argc, argv);
+    if (ContentTool::Handles(options))
+        return ContentTool::Run(options);
+
     o2Debug.SetLogFile("AssetsBuilder.log");
     InitializeTypesGameLib();
     InitializeTypesAssetsBuildTool();
@@ -21,8 +29,6 @@ int main(int argc, char* argv[])
     const auto targetAssetsTreeKey = "-target-tree";
     const auto compressorConfigPathKey = "-compressor-config";
     const auto forcibleKey = "-forcible";
-
-    Map<String, String> options = CommandLineOptions::Parse(argc, argv);
 
     Platform platform = Platform::Windows;
     if (options.ContainsKey(platformKey))

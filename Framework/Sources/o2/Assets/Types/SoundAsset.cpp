@@ -176,7 +176,7 @@ namespace o2
 
     bool SoundAsset::PlatformMeta::operator==(const PlatformMeta& other) const
     {
-        return encoding == other.encoding && bitrate == other.bitrate;
+        return encoding == other.encoding && bitrate == other.bitrate && quality == other.quality && mono == other.mono;
     }
 
     SoundAsset::PlatformMeta SoundAsset::Meta::GetResultPlatformMeta(Platform platform) const
@@ -233,6 +233,7 @@ ENUM_META(o2::SoundAsset::Encoding, o2__SoundAsset__Encoding)
     ENUM_ENTRY(Adpcm);
     ENUM_ENTRY(Auto);
     ENUM_ENTRY(Mp3);
+    ENUM_ENTRY(Vorbis);
 }
 END_ENUM_META;
 
